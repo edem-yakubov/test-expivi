@@ -12,7 +12,7 @@
 |------|-------|--------|
 | 0 | Repository bootstrap & AI trail | ✅ |
 | 1 | Tooling & local infrastructure (Sail, PHPUnit, packages, QA) | ✅ |
-| 2 | Architecture skeleton & Shared Kernel | 🔄 |
+| 2 | Architecture skeleton & Shared Kernel | ✅ |
 | 3 | Identity: registration, login, current user | ⬜ |
 | 4 | Posts: types, create/show/delete, authorization & errors | ⬜ |
 | 5 | Media: picture posts, avatars, async thumbnails, storage | ⬜ |
@@ -213,21 +213,22 @@ Spatie internals (image resizing itself).
 - Done when: `sail up -d`, `sail artisan migrate` and `sail composer ci` are green locally and on GitHub Actions
   (met: all green, first CI run passed)
 
-### Step 2 — Architecture skeleton & Shared Kernel 🔄
+### Step 2 — Architecture skeleton & Shared Kernel ✅
 
-- [ ] `modules/` layout, `Modules\` PSR-4 autoload (module tests excluded from the production classmap),
+- [x] `modules/` layout, `Modules\` PSR-4 autoload (module tests excluded from the production classmap),
   `phpunit.xml` suites globbing `modules/*/Tests/{Unit,Integration,Feature}`, Larastan over `modules/`
   (**D2.1**, **D2.5**, **D2.6**)
-- [ ] `ModuleServiceProvider` base: binds ports to adapters, loads `Infrastructure/Http/routes.php` under
+- [x] `ModuleServiceProvider` base: binds ports to adapters, loads `Infrastructure/Http/routes.php` under
   `/api/v1` and `Infrastructure/Persistence/Migrations`
-- [ ] Shared Domain: `AggregateRoot` (records events), `DomainEvent`, `Identifier` (UUIDv7), `UserId`, `PostId`,
+- [x] Shared Domain: `AggregateRoot` (records events), `DomainEvent`, `Identifier` (UUIDv7), `UserId`, `PostId`,
   exception hierarchy (`NotFound`, `AccessDenied`, `Conflict`, `InvariantViolation`) with domain error codes
-- [ ] Shared Application ports: `TransactionManager`, `EventBus` (dispatches after commit), `Clock` (the Domain
+- [x] Shared Application ports: `TransactionManager`, `EventBus` (dispatches after commit), `Clock` (the Domain
   receives time as an argument and stays deterministic). The cursor-page DTO moves to Step 6 with **D6.1**
-- [ ] Shared Infrastructure: Laravel adapters for the ports, RFC 9457 problem+json rendering (**D2.7**)
-- [ ] Tests at every level: unit (domain building blocks), integration (transactions and after-commit events
+- [x] Shared Infrastructure: Laravel adapters for the ports, RFC 9457 problem+json rendering (**D2.7**)
+- [x] Tests at every level: unit (domain building blocks), integration (transactions and after-commit events
   on PostgreSQL), feature (problem+json over HTTP)
-- [ ] ADR-0001 (modular DDD + hexagonal), ADR-0002 (UUIDv7), ADR-0003 (problem details)
+- [x] ADR-0001 (modular DDD + hexagonal), ADR-0002 (UUIDv7), ADR-0003 (problem details)
+- Done: 30 tests (13 unit, 6 integration, 11 feature); Pint, Larastan level 8 and CI green
 
 ### Step 3 — Identity ⬜
 

@@ -44,6 +44,15 @@ vendor/bin/sail artisan test      # tests only
 Run the tests through Sail: they use the separate PostgreSQL `testing` database, which is only reachable inside
 the Docker network. GitHub Actions runs the same checks on every push to `main`.
 
+## Architecture at a glance
+
+A modular monolith. Business code lives in `modules/<Module>/` (namespace `Modules\<Module>\`). Every module
+has the same parts: `Domain` (pure PHP rules), `Application` (use cases, Laravel Data DTOs, ports),
+`Infrastructure` (HTTP, Eloquent, queues, storage adapters) and its own `Tests` (unit, integration, feature).
+`modules/Shared` is the shared kernel. Why this shape: [ADR-0001](docs/adr/0001-modular-monolith-with-hexagonal-modules.md).
+IDs are UUID v7 ([ADR-0002](docs/adr/0002-uuid-v7-identifiers-generated-in-the-domain.md)), and errors are
+RFC 9457 problem details ([ADR-0003](docs/adr/0003-api-errors-as-problem-details.md)).
+
 ## Documentation
 
 | What | Where |

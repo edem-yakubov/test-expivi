@@ -127,3 +127,20 @@ the verification phase not yet started). The user chose to stop it. I stopped it
 - the fresh-clone bootstrap image `laravelsail/php84-composer` exists;
 - the docs had stale MinIO references, now fixed.
 The only gap found was the fresh-clone path. It is now documented in a README quick start.
+
+Then asked the Step 2 decisions with the question tool:
+- D2.1: `modules/` + `Modules\` (the user's choice over the recommended `src/` + `Chirp\`)
+- D2.2: controllers in `Infrastructure/Http`
+- D2.3: Laravel Data as application DTOs
+- D2.4: pure domain + mappers
+- D2.5/D2.6: migrations and tests co-located per module
+- D2.7: RFC 9457 problem+json
+
+Implemented Step 2:
+- The Shared kernel: `AggregateRoot`, `DomainEvent`, UUID v7 `Identifier` with `UserId`/`PostId`, and the
+  exception categories with stable error codes.
+- The ports `TransactionManager`, `EventBus` (dispatch after commit) and `Clock`, with Laravel adapters.
+- The `ModuleServiceProvider` base and the problem+json renderer.
+- 30 tests (13 unit, 6 integration on PostgreSQL, 11 feature).
+- ADR-0001 to ADR-0003, and code conventions in `AGENTS.md`.
+CI is green.

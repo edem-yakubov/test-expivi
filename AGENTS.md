@@ -80,6 +80,24 @@ Dependency rules. No tool enforces them (Deptrac was rejected in D1.4), so check
   that return DTOs.
 - `app/` holds only Laravel bootstrap code.
 
+## Code conventions (established in Step 2)
+
+- Every file in `modules/` starts with `declare(strict_types=1);`. Classes are `final` unless built for extension;
+  value objects and events are `readonly`.
+- **New module:** add `modules/<Module>/Infrastructure/Provider/<Module>ServiceProvider.php` extending
+  `Modules\Shared\Infrastructure\Provider\ModuleServiceProvider` and register it in `bootstrap/providers.php`.
+  Routes go in `Infrastructure/Http/routes.php` (served under `/api/v1` with the `api` middleware), migrations in
+  `Infrastructure/Persistence/Migrations/`, port bindings in the provider's `$bindings`.
+- **Write handlers:** do the work inside `TransactionManager::run()`, save the aggregate, then
+  `EventBus::publish(...$aggregate->releaseEvents())` inside the same transaction (dispatch happens after
+  commit). Read the time from `Clock` and pass it into the domain.
+- **Identities:** `XxxId::generate()` in the domain (UUID v7). Parse client input with `XxxId::fromString()`.
+- **Errors:** throw a domain exception of the right category (`NotFound`, `AccessDenied`, `Conflict`,
+  `InvariantViolation`) with a client-safe message. Its class name becomes the public error code, so name it well.
+- **Tests:** unit tests extend `PHPUnit\Framework\TestCase` (no framework boot). Integration and feature tests
+  extend `Tests\TestCase` and use `RefreshDatabase` when they touch the database. A POST that returns a Laravel
+  Data object answers `201 Created`.
+
 ## Overrides of the Boost guidelines below
 
 - **Folders:** the base folders `modules/` (business modules) and `docs/` are approved.
@@ -92,6 +110,8 @@ Dependency rules. No tool enforces them (Deptrac was rejected in D1.4), so check
 - **API responses:** use Laravel Data objects instead of Eloquent API Resources (Eloquent must not leak out of
   Infrastructure).
 - **Frontend:** there is none (D1.3). Ignore the Boost block's frontend bundling / Vite hints.
+- **Generators:** `php artisan make:*` writes into `app/`. Module classes are created by hand, following their
+  sibling files.
 
 <laravel-boost-guidelines>
 === foundation rules ===

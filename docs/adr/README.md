@@ -10,4 +10,6 @@ significant ones get an ADR here.
 
 | ADR | Title | Status | Decision IDs |
 |-----|-------|--------|--------------|
-| — | *none yet: the first ADRs (modular DDD/hexagonal, UUIDv7) arrive with Step 2* | | |
+| [0001](0001-modular-monolith-with-hexagonal-modules.md) | Modular monolith with DDD and hexagonal modules | Accepted | D2.1–D2.6 |
+| [0002](0002-uuid-v7-identifiers-generated-in-the-domain.md) | UUID v7 identifiers generated in the domain | Accepted | prompt #1, D1.1 |
+| [0003](0003-api-errors-as-problem-details.md) | API errors as RFC 9457 problem details | Accepted | D2.7 |
