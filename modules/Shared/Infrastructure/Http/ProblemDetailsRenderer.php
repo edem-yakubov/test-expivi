@@ -12,6 +12,7 @@ use Illuminate\Validation\ValidationException;
 use Modules\Shared\Domain\Exception\AccessDenied;
 use Modules\Shared\Domain\Exception\Conflict;
 use Modules\Shared\Domain\Exception\DomainException;
+use Modules\Shared\Domain\Exception\InvariantViolation;
 use Modules\Shared\Domain\Exception\NotFound;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -21,8 +22,8 @@ use Throwable;
  * Renders API errors as RFC 9457 problem details (application/problem+json).
  *
  * Domain errors get a specific type derived from their error code ("/problems/post-not-found"); the category
- * decides the status. Framework errors use "about:blank" with the standard reason phrase, validation errors
- * keep their field messages under "errors". Unexpected errors never leak internals outside debug mode.
+ * decides the status. Framework errors use "about:blank" with the standard reason phrase. Validation errors, and
+ * invariant violations raised for a specific field, carry their field messages under "errors". Unexpected errors never leak internals outside debug mode.
  */
 final readonly class ProblemDetailsRenderer
 {
@@ -73,8 +74,15 @@ final readonly class ProblemDetailsRenderer
         };
 
         $code = $exception->errorCode();
+        $field = $exception instanceof InvariantViolation ? $exception->field() : null;
 
-        return $this->problem($status, '/problems/'.$code, ucfirst(str_replace('-', ' ', $code)), $exception->getMessage());
+        return $this->problem(
+            $status,
+            '/problems/'.$code,
+            ucfirst(str_replace('-', ' ', $code)),
+            $exception->getMessage(),
+            $field === null ? [] : ['errors' => [$field => [$exception->getMessage()]]],
+        );
     }
 
     private function fromHttpException(HttpExceptionInterface $exception): JsonResponse

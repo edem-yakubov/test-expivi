@@ -26,6 +26,7 @@ final class ProblemDetailsTest extends TestCase
             Route::get('access-denied', fn () => throw new NotWidgetOwner('Only the owner can change this widget.'));
             Route::get('conflict', fn () => throw new WidgetLocked('The widget is locked.'));
             Route::get('invariant', fn () => throw new WidgetTooLarge('A widget has at most 10 parts.'));
+            Route::get('invariant-field', fn () => throw WidgetTooLarge::forField('parts', 'A widget has at most 10 parts.'));
             Route::get('unauthenticated', fn () => throw new AuthenticationException);
             Route::get('server-error', fn () => throw new RuntimeException('secret internal detail'));
             Route::post('validation', fn (ProbeData $data) => $data);
@@ -55,6 +56,19 @@ final class ProblemDetailsTest extends TestCase
             ->assertExactJson(['type' => $type, 'title' => $title, 'status' => $status, 'detail' => $detail]);
     }
 
+    public function test_invariant_violations_for_a_field_carry_the_message_like_a_validation_error(): void
+    {
+        $this->getJson('/api/v1/probe/invariant-field')
+            ->assertStatus(422)
+            ->assertExactJson([
+                'type' => '/problems/widget-too-large',
+                'title' => 'Widget too large',
+                'status' => 422,
+                'detail' => 'A widget has at most 10 parts.',
+                'errors' => ['parts' => ['A widget has at most 10 parts.']],
+            ]);
+    }
+
     public function test_validation_errors_keep_the_field_messages(): void
     {
         $this->postJson('/api/v1/probe/validation', ['text' => 'far more than ten characters'])
@@ -71,7 +85,7 @@ final class ProblemDetailsTest extends TestCase
         // laravel-data answers 201 Created when a POST returns a Data object
         $this->postJson('/api/v1/probe/validation', ['text' => 'short'])
             ->assertCreated()
-            ->assertExactJson(['text' => 'short']);
+            ->assertExactJson(['data' => ['text' => 'short']]);
     }
 
     public function test_unknown_api_routes_are_a_404_problem(): void

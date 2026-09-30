@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Shared\Infrastructure\Provider;
 
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Modules\Shared\Application\Port\Clock;
 use Modules\Shared\Application\Port\EventBus;
 use Modules\Shared\Application\Port\TransactionManager;
@@ -24,4 +26,15 @@ final class SharedServiceProvider extends ModuleServiceProvider
         EventBus::class => LaravelEventBus::class,
         Clock::class => SystemClock::class,
     ];
+
+    public function boot(): void
+    {
+        parent::boot();
+
+        // Outside production, fail loudly on lazy loading (N+1), missing attributes and silently dropped writes
+        Model::shouldBeStrict(! $this->app->isProduction());
+
+        // Polymorphic columns store short aliases ("user"), never class names; each module registers its own
+        Relation::requireMorphMap();
+    }
 }

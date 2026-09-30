@@ -3,6 +3,10 @@ includes:
 
 parameters:
     level: 8
+    # Model properties are inferred from migrations; module migrations live next to their module
+    databaseMigrationsPath:
+        - database/migrations
+        - modules/*/Infrastructure/Persistence/Migrations
     paths:
         - app
         - modules
