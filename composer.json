@@ -18,6 +18,7 @@
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
+        "larastan/larastan": "^3.12",
         "laravel/boost": "^2.2",
         "laravel/pail": "^1.2.5",
         "laravel/pao": "^1.0.6",
@@ -46,9 +47,17 @@
             "@php artisan key:generate",
             "@php artisan migrate --force"
         ],
+        "lint": "pint --test",
+        "format": "pint",
+        "analyse": "phpstan analyse --memory-limit=1G --no-progress",
         "test": [
             "@php artisan config:clear --ansi @no_additional_args",
             "@php artisan test"
+        ],
+        "ci": [
+            "@lint",
+            "@analyse",
+            "@test"
         ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
@@ -69,6 +78,14 @@
         "pre-package-uninstall": [
             "Illuminate\\Foundation\\ComposerScripts::prePackageUninstall"
         ]
+    },
+    "scripts-descriptions": {
+        "setup": "Install dependencies, create .env, generate the app key and migrate (run inside Sail).",
+        "lint": "Check code style with Pint without changing files.",
+        "format": "Fix code style with Pint.",
+        "analyse": "Run static analysis with Larastan (level 8).",
+        "test": "Run the PHPUnit suite.",
+        "ci": "Run every quality gate: lint, analyse, test."
     },
     "extra": {
         "laravel": {
