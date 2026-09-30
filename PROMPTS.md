@@ -19,6 +19,7 @@ Maintained according to the rule in [`CLAUDE.md`](CLAUDE.md) / [`AGENTS.md`](AGE
 | 9 | 2026-09-30 | Accept likes + timeline decisions and doing likes first |
 | 10 | 2026-09-30 | Accept comments, notification and profile decisions |
 | 11 | 2026-09-30 | Accept bulk delete (D10.1) and finish with Step 11 |
+| 12 | 2026-09-30 | Question: how is the OpenAPI document generated? |
 
 ## Session summary
 
@@ -334,3 +335,26 @@ ok
   - The final README (run and test, API, architecture, decisions and trade-offs, testing, left out and more time,
     AI usage), this session summary, and ADR-0013.
 - 239 tests green (96 unit, 32 integration, 111 feature).
+
+---
+
+## #12 — 2026-09-30 — Question: how is the OpenAPI document generated?
+
+**Agent:** Claude Code (Claude Opus 5.5), after all plan steps were finished
+
+**Prompt:**
+
+```text
+how open api generates?
+```
+
+**Outcome:** Explained that the document isn't generated. It is written by hand and checked by the tests
+(ADR-0007):
+
+- `docs/openapi.yaml` (OpenAPI 3.0.3) changes together with the code. `Tests\TestCase` checks every API response a
+  feature test receives against it (status, content type, headers and body, with `additionalProperties: false`),
+  using the matched route's URI as the operation. `ApiDocumentationTest` checks that the document is valid OpenAPI
+  and that `/docs` serves Swagger UI over it.
+- Compared the routes with the document: 21 routes, 21 documented operations, no mismatch.
+- Pointed out the gap: an endpoint that no feature test calls, or a documented operation whose route was removed,
+  wouldn't fail the suite. Offered a test that compares the route list with the document. No code changes.
