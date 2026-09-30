@@ -16,8 +16,11 @@ use Modules\Post\Application\Query\GetPostHandler;
 use Modules\Post\Application\Query\GetTimelineHandler;
 use Modules\Post\Application\Query\Poll;
 use Modules\Post\Application\Query\PollNewPostsHandler;
+use Modules\Post\Application\Query\ProfilePostsHandler;
 use Modules\Post\Application\Query\Timeline;
+use Modules\Shared\Application\Data\PageRequest;
 use Modules\Shared\Domain\Model\PostId;
+use Modules\Shared\Domain\Model\UserId;
 use Modules\Shared\Infrastructure\Http\CurrentActor;
 
 final readonly class PostController
@@ -38,6 +41,22 @@ final readonly class PostController
     public function poll(Poll $query, PollNewPostsHandler $handler): JsonResponse
     {
         return $this->page($handler->handle($query, $this->actor->id()));
+    }
+
+    /**
+     * GET /users/{user}/posts: the user's posts, newest first.
+     */
+    public function byUser(string $user, PageRequest $page, ProfilePostsHandler $handler): JsonResponse
+    {
+        return $this->page($handler->writtenBy(UserId::fromString($user), $page, $this->actor->id()));
+    }
+
+    /**
+     * GET /users/{user}/liked-posts: posts the user liked, most recently liked first.
+     */
+    public function likedByUser(string $user, PageRequest $page, ProfilePostsHandler $handler): JsonResponse
+    {
+        return $this->page($handler->likedBy(UserId::fromString($user), $page, $this->actor->id()));
     }
 
     /**

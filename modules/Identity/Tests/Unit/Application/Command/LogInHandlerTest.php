@@ -16,6 +16,7 @@ use Modules\Identity\Domain\Model\Username;
 use Modules\Identity\Tests\Doubles\FakeAccessTokens;
 use Modules\Identity\Tests\Doubles\FakePasswordHasher;
 use Modules\Identity\Tests\Doubles\InMemoryUserRepository;
+use Modules\Identity\Tests\Doubles\ZeroUserStatistics;
 use Modules\Media\Tests\Doubles\FakeImageLibrary;
 use Modules\Shared\Domain\Model\UserId;
 use PHPUnit\Framework\TestCase;
@@ -32,7 +33,7 @@ final class LogInHandlerTest extends TestCase
     {
         $users = new InMemoryUserRepository;
         $this->passwords = new FakePasswordHasher;
-        $this->handler = new LogInHandler($users, $this->passwords, new FakeAccessTokens, new UserViews(new FakeImageLibrary));
+        $this->handler = new LogInHandler($users, $this->passwords, new FakeAccessTokens, new UserViews(new FakeImageLibrary, new ZeroUserStatistics));
 
         $this->jane = User::reconstitute(
             UserId::generate(),

@@ -148,6 +148,19 @@ final class CommentTest extends TestCase
         $this->assertDatabaseCount('comments', 0);
     }
 
+    public function test_a_users_comments_are_listed_newest_first_across_posts(): void
+    {
+        Notification::fake();
+        $otherPost = PostModel::factory()->create(['author_id' => $this->postAuthor->id]);
+        $this->postJson("/api/v1/posts/{$this->post->id}/comments", ['text' => 'first']);
+        $this->postJson("/api/v1/posts/{$otherPost->id}/comments", ['text' => 'second']);
+
+        $response = $this->getJson("/api/v1/users/{$this->commenter->id}/comments")->assertOk();
+
+        $this->assertSame(['second', 'first'], array_column($response->json('data'), 'text'));
+        $this->assertSame($otherPost->id, $response->json('data.0.post_id'));
+    }
+
     public function test_requires_authentication(): void
     {
         $this->app->make('auth')->forgetGuards();

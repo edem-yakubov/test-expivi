@@ -48,13 +48,43 @@ final readonly class DatabasePostReadModel implements PostReadModel
             $this->search($query, $search);
         }
 
-        // Keyset pagination on the time-ordered id: WHERE posts.id < :cursor, whatever the page depth
+        return $this->page($query, $cursor, $limit, $viewer);
+    }
+
+    /**
+     * Keyset pagination on the ordering column (a time-ordered id): WHERE id < :cursor, whatever the page depth.
+     */
+    private function page(Builder $query, ?string $cursor, int $limit, UserId $viewer): PostPage
+    {
         $page = $query->cursorPaginate($limit, ['*'], 'cursor', $cursor);
 
         return new PostPage(
             $this->toViews($this->rowsOf($page->items()), $viewer),
             new PageMeta($page->nextCursor()?->encode(), $limit),
         );
+    }
+
+    public function byAuthor(UserId $author, ?string $cursor, int $limit, UserId $viewer): PostPage
+    {
+        return $this->page(
+            $this->baseQuery($viewer)->where('posts.author_id', $author->value)->orderByDesc('posts.id'),
+            $cursor,
+            $limit,
+            $viewer,
+        );
+    }
+
+    public function likedBy(UserId $user, ?string $cursor, int $limit, UserId $viewer): PostPage
+    {
+        $query = $this->baseQuery($viewer)
+            // Read-only join on the Like module's table: the user's likes, ordered by when they happened
+            ->join('likes as profile_likes', function (JoinClause $join) use ($user): void {
+                $join->on('profile_likes.post_id', '=', 'posts.id')->where('profile_likes.user_id', '=', $user->value);
+            })
+            ->addSelect('profile_likes.id as like_id')
+            ->orderByDesc('like_id');
+
+        return $this->page($query, $cursor, $limit, $viewer);
     }
 
     public function newerThan(?PostId $after, int $overlapMilliseconds, int $limit, UserId $viewer): array

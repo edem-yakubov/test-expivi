@@ -41,6 +41,7 @@ final class UserProfileTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.id', $john->id)
             ->assertJsonPath('data.username', $john->username)
+            ->assertJsonPath('data.counts', ['posts' => 0, 'liked_posts' => 0, 'comments' => 0])
             ->assertJsonMissingPath('data.email');
     }
 

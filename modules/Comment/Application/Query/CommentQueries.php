@@ -8,7 +8,9 @@ use Modules\Comment\Application\Data\CommentPage;
 use Modules\Comment\Application\Data\CommentView;
 use Modules\Comment\Domain\Exception\CommentNotFound;
 use Modules\Comment\Domain\Exception\PostNotFound;
+use Modules\Comment\Domain\Exception\UserNotFound;
 use Modules\Comment\Domain\Model\CommentId;
+use Modules\Identity\Application\Contract\UserDirectory;
 use Modules\Post\Application\Contract\PostDirectory;
 use Modules\Shared\Application\Data\PageRequest;
 use Modules\Shared\Domain\Model\PostId;
@@ -19,6 +21,7 @@ final readonly class CommentQueries
     public function __construct(
         private CommentReadModel $comments,
         private PostDirectory $posts,
+        private UserDirectory $users,
     ) {}
 
     /**
@@ -41,8 +44,15 @@ final readonly class CommentQueries
         return $this->comments->forPost($postId, $page->cursor, $page->limit, $viewer);
     }
 
+    /**
+     * @throws UserNotFound
+     */
     public function byAuthor(UserId $author, PageRequest $page, UserId $viewer): CommentPage
     {
+        if ($this->users->find($author) === null) {
+            throw UserNotFound::create();
+        }
+
         return $this->comments->byAuthor($author, $page->cursor, $page->limit, $viewer);
     }
 }

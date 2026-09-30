@@ -10,7 +10,8 @@ use Modules\Media\Application\Contract\ImageView;
 use Spatie\LaravelData\Data;
 
 /**
- * Public profile header, visible to every signed-in user. No private fields.
+ * Public profile header, visible to every signed-in user: who they are and how much they posted, liked and
+ * commented. No private fields. The lists themselves are separate, paginated endpoints.
  */
 final class UserProfileView extends Data
 {
@@ -20,10 +21,11 @@ final class UserProfileView extends Data
         public string $username,
         public ?string $bio,
         public ?ImageView $avatar,
+        public ProfileCounts $counts,
         public DateTimeImmutable $createdAt,
     ) {}
 
-    public static function fromUser(User $user, ?ImageView $avatar): self
+    public static function fromUser(User $user, ?ImageView $avatar, ProfileCounts $counts): self
     {
         return new self(
             $user->id->value,
@@ -31,6 +33,7 @@ final class UserProfileView extends Data
             $user->username->value,
             $user->bio?->value,
             $avatar,
+            $counts,
             $user->registeredAt,
         );
     }

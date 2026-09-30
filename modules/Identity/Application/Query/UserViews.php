@@ -6,6 +6,7 @@ namespace Modules\Identity\Application\Query;
 
 use Modules\Identity\Application\Data\CurrentUserView;
 use Modules\Identity\Application\Data\UserProfileView;
+use Modules\Identity\Application\Port\UserStatistics;
 use Modules\Identity\Domain\Model\User;
 use Modules\Media\Application\Contract\ImageLibrary;
 use Modules\Media\Application\Contract\ImageView;
@@ -15,7 +16,10 @@ use Modules\Media\Application\Contract\ImageView;
  */
 final readonly class UserViews
 {
-    public function __construct(private ImageLibrary $images) {}
+    public function __construct(
+        private ImageLibrary $images,
+        private UserStatistics $statistics,
+    ) {}
 
     public function current(User $user): CurrentUserView
     {
@@ -24,7 +28,7 @@ final readonly class UserViews
 
     public function profile(User $user): UserProfileView
     {
-        return UserProfileView::fromUser($user, $this->avatarOf($user));
+        return UserProfileView::fromUser($user, $this->avatarOf($user), $this->statistics->countsFor($user->id));
     }
 
     private function avatarOf(User $user): ?ImageView

@@ -12,11 +12,13 @@ use Laravel\Sanctum\Sanctum;
 use Modules\Identity\Application\Contract\UserDirectory;
 use Modules\Identity\Application\Port\AccessTokens;
 use Modules\Identity\Application\Port\PasswordHasher;
+use Modules\Identity\Application\Port\UserStatistics;
 use Modules\Identity\Domain\Repository\UserRepository;
 use Modules\Identity\Infrastructure\Auth\LaravelPasswordHasher;
 use Modules\Identity\Infrastructure\Auth\PersonalAccessToken;
 use Modules\Identity\Infrastructure\Auth\SanctumAccessTokens;
 use Modules\Identity\Infrastructure\Persistence\DatabaseUserDirectory;
+use Modules\Identity\Infrastructure\Persistence\DatabaseUserStatistics;
 use Modules\Identity\Infrastructure\Persistence\EloquentUserRepository;
 use Modules\Identity\Infrastructure\Persistence\UserModel;
 use Modules\Shared\Infrastructure\Provider\ModuleServiceProvider;
@@ -31,6 +33,7 @@ final class IdentityServiceProvider extends ModuleServiceProvider
         PasswordHasher::class => LaravelPasswordHasher::class,
         AccessTokens::class => SanctumAccessTokens::class,
         UserDirectory::class => DatabaseUserDirectory::class,
+        UserStatistics::class => DatabaseUserStatistics::class,
     ];
 
     public function boot(): void

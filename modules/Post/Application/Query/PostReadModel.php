@@ -26,6 +26,16 @@ interface PostReadModel
     public function timeline(?string $search, ?string $cursor, int $limit, UserId $viewer): PostPage;
 
     /**
+     * The author's posts, newest first, keyset-paginated.
+     */
+    public function byAuthor(UserId $author, ?string $cursor, int $limit, UserId $viewer): PostPage;
+
+    /**
+     * Posts the user liked, most recently liked first, keyset-paginated on the like (whose id is time-ordered too).
+     */
+    public function likedBy(UserId $user, ?string $cursor, int $limit, UserId $viewer): PostPage;
+
+    /**
      * Posts with an id newer than $after, newest first, going back $overlapMilliseconds before $after's creation
      * time so that posts committed slightly out of id order are not missed. At most $limit posts.
      *

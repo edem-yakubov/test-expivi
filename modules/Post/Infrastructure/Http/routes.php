@@ -11,4 +11,6 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::post('posts', [PostController::class, 'store'])->name('posts.store');
     Route::get('posts/{post}', [PostController::class, 'show'])->whereUuid('post')->name('posts.show');
     Route::delete('posts/{post}', [PostController::class, 'destroy'])->whereUuid('post')->name('posts.destroy');
+    Route::get('users/{user}/posts', [PostController::class, 'byUser'])->whereUuid('user')->name('users.posts');
+    Route::get('users/{user}/liked-posts', [PostController::class, 'likedByUser'])->whereUuid('user')->name('users.liked-posts');
 });

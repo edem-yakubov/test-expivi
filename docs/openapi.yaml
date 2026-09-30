@@ -476,6 +476,56 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/v1/users/{user}/posts:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    get:
+      tags: [Users]
+      operationId: listUserPosts
+      summary: A user's posts
+      description: Newest first, cursor-paginated like the timeline.
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of posts.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+
+  /api/v1/users/{user}/liked-posts:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    get:
+      tags: [Users]
+      operationId: listUserLikedPosts
+      summary: Posts a user liked
+      description: Most recently liked first, cursor-paginated.
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of posts.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+
   /api/v1/users/{user}/comments:
     parameters:
       - $ref: '#/components/parameters/UserId'
@@ -496,6 +546,8 @@ paths:
                 $ref: '#/components/schemas/CommentPage'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '422':
           $ref: '#/components/responses/ValidationFailed'
 
@@ -688,7 +740,8 @@ components:
 
     UserProfile:
       type: object
-      required: [id, name, username, bio, avatar, created_at]
+      description: The profile header. The lists are /users/{user}/posts, /liked-posts and /comments.
+      required: [id, name, username, bio, avatar, counts, created_at]
       additionalProperties: false
       properties:
         id:
@@ -705,6 +758,17 @@ components:
           allOf:
             - $ref: '#/components/schemas/Image'
           nullable: true
+        counts:
+          type: object
+          required: [posts, liked_posts, comments]
+          additionalProperties: false
+          properties:
+            posts:
+              type: integer
+            liked_posts:
+              type: integer
+            comments:
+              type: integer
         created_at:
           type: string
           format: date-time
