@@ -27,6 +27,8 @@ tags:
     description: Accounts and access tokens
   - name: Users
     description: Own account and public profiles
+  - name: Posts
+    description: Text, picture and video posts
 
 security:
   - bearerAuth: []
@@ -140,6 +142,80 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/v1/posts:
+    post:
+      tags: [Posts]
+      operationId: createPost
+      summary: Publish a post
+      description: |
+        The `type` decides the fields: a text post needs `text`; a video post needs `video_url` (https, on an
+        allowed site such as YouTube or Vimeo) and may have `text` as a caption. Picture posts are created from
+        an image upload (coming with the media work).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePostRequest'
+            examples:
+              text:
+                value: {type: text, text: 'Hello, world!'}
+              video:
+                value: {type: video, video_url: 'https://youtu.be/dQw4w9WgXcQ', text: A classic}
+      responses:
+        '201':
+          description: Post published.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          description: |
+            Invalid input (`/problems/validation-failed`), text that is blank or too long
+            (`/problems/invalid-post-text`), or a video URL that isn't https or is from a site that isn't
+            allowed (`/problems/invalid-video-url`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
+  /api/v1/posts/{post}:
+    parameters:
+      - $ref: '#/components/parameters/PostId'
+    get:
+      tags: [Posts]
+      operationId: getPost
+      summary: One post
+      responses:
+        '200':
+          description: The post.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Posts]
+      operationId: deletePost
+      summary: Delete own post
+      description: |
+        Only the author can delete a post. Its likes and comments are deleted with it; its files are deleted
+        in the background after the deletion is committed.
+      responses:
+        '204':
+          description: Deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
 components:
   securitySchemes:
     bearerAuth:
@@ -156,6 +232,14 @@ components:
       schema:
         type: string
         format: uuid
+    PostId:
+      name: post
+      in: path
+      required: true
+      description: Post id (UUID). Anything else is a 404.
+      schema:
+        type: string
+        format: uuid
 
   responses:
     Unauthorized:
@@ -169,6 +253,17 @@ components:
             title: Unauthorized
             status: 401
             detail: Authentication is required to access this resource.
+    Forbidden:
+      description: Authenticated, but not allowed to act on this resource (e.g. `/problems/not-post-author`).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: /problems/not-post-author
+            title: Not post author
+            status: 403
+            detail: Only the author can delete this post.
     NotFound:
       description: The resource doesn't exist (a domain type such as `/problems/user-not-found`, or `about:blank`).
       content:
@@ -345,3 +440,95 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/UserProfile'
+
+    CreatePostRequest:
+      type: object
+      required: [type]
+      properties:
+        type:
+          type: string
+          enum: [text, video]
+        text:
+          type: string
+          nullable: true
+          maxLength: 280
+          description: Required for text posts; an optional caption for video posts.
+        video_url:
+          type: string
+          format: uri
+          nullable: true
+          maxLength: 2048
+          description: Required for video posts, not allowed for other types. https only, on an allowed site.
+
+    Author:
+      type: object
+      required: [id, name, username]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        username:
+          type: string
+
+    Video:
+      type: object
+      required: [url, provider]
+      additionalProperties: false
+      properties:
+        url:
+          type: string
+          format: uri
+        provider:
+          type: string
+          nullable: true
+          enum: [youtube, vimeo, null]
+          description: Known site for choosing an embed player; null for other allowed sites.
+
+    ViewerFlags:
+      type: object
+      description: Flags that depend on who is asking.
+      required: [can_delete]
+      additionalProperties: false
+      properties:
+        can_delete:
+          type: boolean
+          description: True when the viewer is the author.
+
+    Post:
+      type: object
+      required: [id, type, text, author, video, created_at, viewer]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [text, picture, video]
+        text:
+          type: string
+          nullable: true
+          description: The post for text posts, an optional caption otherwise.
+        author:
+          $ref: '#/components/schemas/Author'
+        video:
+          allOf:
+            - $ref: '#/components/schemas/Video'
+          nullable: true
+          description: Present on video posts only.
+        created_at:
+          type: string
+          format: date-time
+        viewer:
+          $ref: '#/components/schemas/ViewerFlags'
+
+    PostResponse:
+      type: object
+      required: [data]
+      additionalProperties: false
+      properties:
+        data:
+          $ref: '#/components/schemas/Post'

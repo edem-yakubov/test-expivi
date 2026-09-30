@@ -1,0 +1,23 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Post\Application\Query;
+
+use Modules\Post\Application\Data\PostView;
+use Modules\Post\Domain\Exception\PostNotFound;
+use Modules\Shared\Domain\Model\PostId;
+use Modules\Shared\Domain\Model\UserId;
+
+final readonly class GetPostHandler
+{
+    public function __construct(private PostReadModel $posts) {}
+
+    /**
+     * @throws PostNotFound
+     */
+    public function handle(PostId $postId, UserId $viewer): PostView
+    {
+        return $this->posts->find($postId, $viewer) ?? throw PostNotFound::create();
+    }
+}

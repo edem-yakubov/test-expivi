@@ -96,6 +96,8 @@ Dependency rules. No tool enforces them (Deptrac was rejected in D1.4), so check
   `InvariantViolation`) with a client-safe message. Its class name becomes the public error code, so name it well.
 - **Auth:** protect routes with `auth:sanctum`; get the actor with `Modules\Shared\Infrastructure\Http\CurrentActor`
   and pass the `UserId` into handlers. Handlers never read Laravel auth.
+- **Conditional validation:** a Data property with a conditional rule (`RequiredIf`, `RequiredWith`, …) must not
+  have a default value. laravel-data skips every rule of an absent property that has a default.
 - **Responses:** return Laravel Data views from controllers. JSON is snake_case and wrapped in `data` (global
   laravel-data config); a POST answers 201 unless the controller sets another status (login returns 200).
 - **Persistence models:** Eloquent models are `final`, use `#[Table(keyType: 'string', incrementing: false)]` and

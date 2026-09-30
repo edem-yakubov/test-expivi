@@ -1,0 +1,36 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Post\Infrastructure\Persistence;
+
+use Modules\Post\Domain\Model\Post;
+use Modules\Post\Domain\Model\VideoContent;
+use Modules\Post\Domain\Repository\PostRepository;
+use Modules\Shared\Domain\Model\PostId;
+
+final readonly class EloquentPostRepository implements PostRepository
+{
+    public function save(Post $post): void
+    {
+        $model = PostModel::query()->find($post->id->value) ?? new PostModel;
+        $model->fill(PostMapper::toPostAttributes($post))->save();
+
+        if ($post->content instanceof VideoContent) {
+            PostVideoModel::query()->updateOrCreate(['post_id' => $post->id->value], PostMapper::toVideoAttributes($post->content));
+        }
+    }
+
+    public function byId(PostId $id): ?Post
+    {
+        $model = PostModel::query()->with('video')->find($id->value);
+
+        return $model === null ? null : PostMapper::toDomain($model);
+    }
+
+    public function remove(Post $post): void
+    {
+        // Type rows (and later likes and comments) go with it through ON DELETE CASCADE
+        PostModel::query()->whereKey($post->id->value)->delete();
+    }
+}
