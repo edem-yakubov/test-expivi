@@ -4,6 +4,8 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Modules\Shared\Domain\Exception\DomainException;
+use Modules\Shared\Infrastructure\Http\ProblemDetailsRenderer;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -18,4 +20,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // RFC 9457 problem details for every API error (D2.7)
+        $exceptions->render(
+            fn (Throwable $exception, Request $request) => app(ProblemDetailsRenderer::class)->render($exception, $request),
+        );
+
+        // Domain exceptions are expected outcomes (not found, access denied, ...), not errors worth logging
+        $exceptions->dontReport(DomainException::class);
     })->create();
