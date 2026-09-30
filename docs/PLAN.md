@@ -20,8 +20,8 @@
 | 6 | Timeline: pagination, fuzzy search, polling (needs like counts) | ✅ |
 | 8 | Comments: CRUD + queued email to the post owner | ✅ |
 | 9 | Public profile: posts, liked posts, comments | ✅ |
-| 10 | Bonus: bulk delete with storage consistency | ⬜ |
-| 11 | API docs, seed data, README, AI-trail wrap-up | ⬜ |
+| 10 | Bonus: bulk delete with storage consistency | ✅ |
+| 11 | API docs, seed data, README, AI-trail wrap-up | ✅ |
 
 ---
 
@@ -56,8 +56,8 @@ every significant choice must be explainable in the review call.
 | **Identity** | Users, registration, login/logout (tokens), current user, public profile header, avatar | Media (upload port) |
 | **Post** | Posts and their three types, create/show/delete, bulk delete, timeline, fuzzy search, polling, posts-by-author | Media (upload port) |
 | **Media** | Image storage, file validation constraints, thumbnail generation, processing state (pending/ready/failed), disk configuration. Wraps Spatie Media Library behind an application port | — |
-| **Like** | Like/unlike, one-like-per-user guarantee, liked-posts-by-user | Post (via domain events for counters) |
-| **Comment** | Comments, comments-by-user, notifying the post owner by queued email | Identity (recipient lookup via port) |
+| **Like** | Like/unlike, one-like-per-user guarantee | Post (`PostDirectory`, `PostCounters` contracts) |
+| **Comment** | Comments, comments-by-user, notifying the post owner by queued email | Post (contracts), Identity (`UserDirectory`), Media (avatars) |
 
 ### 3.2 Layout of one module
 
@@ -124,7 +124,7 @@ Read:  HTTP → Controller → Query handler → Read-model port → optimised S
 - **Async:** Redis queues for thumbnails, emails and storage cleanup; jobs are dispatched after commit.
 - **N+1 guard:** `Model::preventLazyLoading()` outside production, plus query-count assertions on list endpoints.
 
-## 4. Data model (draft, PostgreSQL)
+## 4. Data model (draft from Step 0; the migrations in each module are the final schema)
 
 | Table | Key columns | Notes |
 |-------|-------------|-------|
@@ -137,7 +137,7 @@ Read:  HTTP → Controller → Query handler → Read-model port → optimised S
 | `likes` | `id uuid PK`, `post_id FK CASCADE`, `user_id FK CASCADE`, `created_at`, **UNIQUE (post_id, user_id)** | index `(user_id, id DESC)` for "liked by user" |
 | `comments` | `id uuid PK`, `post_id FK CASCADE`, `author_id FK`, `text`, timestamps | indexes `(post_id, id)`, `(author_id, id DESC)` |
 
-## 5. API surface (draft)
+## 5. API surface (draft from Step 0; [`docs/openapi.yaml`](openapi.yaml) is the final, contract-tested API)
 
 All routes under `/api/v1`; everything except register/login requires `Authorization: Bearer <token>`.
 
@@ -278,7 +278,7 @@ Spatie internals (image resizing itself).
 - [x] `PUT` / `DELETE /posts/{id}/like`, idempotent, answering `{post_id, liked, likes_count}` (**D7.1**)
 - [x] Once per user: `UNIQUE (post_id, user_id)` + `INSERT … ON CONFLICT DO NOTHING`, verified with 20 parallel
   requests (one row, count 1)
-- [x] `posts.likes_count` changed atomically with the row, via the Post module's `PostLikeCounter` contract;
+- [x] `posts.likes_count` changed atomically with the row, via the Post module's counter contract (later split into `PostDirectory` + `PostCounters`);
   `posts:reconcile-counters` as a safety net (**D7.2**)
 - [x] `likes_count` and `viewer.has_liked` on every post; ADR-0009
 
@@ -308,17 +308,22 @@ Spatie internals (image resizing itself).
 - [x] ADR-0012
 - Done: 229 tests; Pint, Larastan level 8 and CI green
 
-### Step 10 — Bulk delete (bonus) ⬜
+### Step 10 — Bulk delete (bonus) ✅
 
-- Semantics and partial-failure contract (**D10.1**)
-- One DB transaction for the rows; files deleted by queued jobs after commit with retries; orphan sweeper command.
-  Invariant: the database never references a missing file; storage can briefly hold orphans
-- ADR: bulk delete & DB/storage consistency
+- [x] `POST /posts/bulk-delete`: 1–100 ids, best effort per id (`not_found`, `forbidden`), all-or-nothing in the
+  database (rows locked, one DELETE, cascades) (**D10.1**)
+- [x] Picture files removed after commit (files first, rows second); `images:prune-orphans` hourly for
+  unreferenced images (grace period) and stray media folders
+- [x] ADR-0013
 
-### Step 11 — Docs & delivery ⬜
+### Step 11 — Docs & delivery ✅
 
-- Final OpenAPI review (the spec grows with every step since Step 4, **D11.1**), demo seeders, README (run, test, design decisions, trade-offs, left out, more
-  time), AI-trail summary in `PROMPTS.md`, final review against the brief's "What we look at" list
+- [x] OpenAPI kept current since Step 4 and contract-tested (**D11.1**)
+- [x] Demo seed data through the use cases (demo@example.com / password)
+- [x] README: run and test, API overview, architecture, decisions and trade-offs, testing, left out and more time,
+  AI usage
+- [x] Session summary in `PROMPTS.md`
+- Done: 239 tests (96 unit, 32 integration, 111 feature); Pint, Larastan level 8 and CI green
 
 ## 9. Decision log
 
@@ -377,7 +382,7 @@ Accepted architectural decisions get an ADR in [`docs/adr/`](adr/).
 | D8.1 | Comment notification | domain event → queued mail notification after commit; skip self-comments | as stated | **Accepted** (prompt #10) |
 | D8.2 | Comment rules | 1–500 chars; list oldest → newest, cursor-paginated | as stated, plus author-only delete and a `comments_count` counter like likes | **Accepted** (prompt #10) |
 | D9.1 | Profile shape | header + separate paginated lists · one aggregated response | separate lists: each is unbounded and needs its own pagination | **Accepted** (prompt #10) |
-| D10.1 | Bulk delete semantics | best-effort with per-item result (`deleted` / `not_found` / `forbidden`) · all-or-nothing | best-effort, max 100 ids, owned posts deleted in one transaction, files cleaned after commit | Proposed |
+| D10.1 | Bulk delete semantics | best-effort with per-item result (`deleted` / `not_found` / `forbidden`) · all-or-nothing | best-effort, max 100 ids, owned posts deleted in one transaction, files cleaned after commit | **Accepted** (prompt #11): `POST /posts/bulk-delete`, plus an `images:prune-orphans` sweeper |
 | D11.1 | API documentation | hand-written OpenAPI 3.1 + contract tests · Scramble (laravel-data support is paid) · Postman only | hand-written OpenAPI validated in feature tests (docs can't drift), served with a UI at `/docs` | **Accepted early** (prompt #7), so the spec grows with every step. OpenAPI **3.0.3**, since the PHP validators don't support 3.1 (ADR-0007) |
 
 ## 10. Out of scope (candidates for "with more time")

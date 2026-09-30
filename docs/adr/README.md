@@ -22,3 +22,4 @@ significant ones get an ADR here.
 | [0010](0010-timeline-search-and-polling.md) | Timeline pagination, fuzzy search and polling | Accepted | D6.1–D6.3 |
 | [0011](0011-comments-and-queued-notifications.md) | Comments and queued email notifications | Accepted | D8.1, D8.2 |
 | [0012](0012-public-profile.md) | Public profile: header plus paginated lists | Accepted | D9.1 |
+| [0013](0013-bulk-delete-and-storage-consistency.md) | Bulk delete and database/storage consistency | Accepted | D10.1 |

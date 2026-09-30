@@ -18,6 +18,39 @@ Maintained according to the rule in [`CLAUDE.md`](CLAUDE.md) / [`AGENTS.md`](AGE
 | 8 | 2026-09-30 | Accept the Step 5 recommendations (pictures, thumbnails, storage) |
 | 9 | 2026-09-30 | Accept likes + timeline decisions and doing likes first |
 | 10 | 2026-09-30 | Accept comments, notification and profile decisions |
+| 11 | 2026-09-30 | Accept bulk delete (D10.1) and finish with Step 11 |
+
+## Session summary
+
+One working session with Claude Code (Claude Opus 5.5) on 2026-09-30, from an empty skeleton to the finished API.
+
+**How it worked:**
+- **Rules first.** Prompt #1 fixed the ground rules: Laravel 13 / PHP 8.4, Sail, DDD with fully hexagonal
+  modules, PHPUnit, Spatie Media Library, Laravel Data instead of FormRequests, UUID v7, GitHub, and logging every
+  prompt.
+- **Plan second.** The agent wrote the full plan ([`docs/PLAN.md`](docs/PLAN.md)) before any code.
+- **Then one step at a time.** Each step started with its open decisions, presented as options with a
+  recommendation (often through Claude Code's question tool). I decided; the agent implemented, tested (unit,
+  integration, feature, all gates green on CI), recorded ADRs, committed and pushed.
+
+**The prompts that mattered:**
+- **#1:** set the architecture and tooling rules the whole project follows.
+- **#2 and #3:** connected the private GitHub repository and set the git flow (commit straight to `main`, no
+  PRs).
+- **#4 and #5:** I questioned a multi-agent review workflow the agent had started on a configuration-only step
+  (15 minutes with no result). I had it stopped and replaced by a quick manual check. Lesson: size verification to
+  the change.
+- **#6 to #11:** each "ok" accepted a batch of recommendations for the next step. My own calls elsewhere:
+  `modules/` + `Modules\` instead of `src/`, Deptrac rejected, likes built before the timeline.
+
+**What the agent caught along the way:**
+- The contract tests (every response checked against the OpenAPI spec) caught two response-shape bugs.
+- Larastan caught a test helper that accidentally overrode Laravel's HTTP `post()` method.
+- A laravel-data gotcha: rules of absent properties with defaults are skipped. Now in `AGENTS.md`.
+- Polling could miss posts committed out of id order. That led to uploading pictures before the post transaction
+  and a 2-second overlap window.
+- Claims were checked against the running stack, not just tests: 20 concurrent likes, the S3 switch to RustFS,
+  queued thumbnails, and comment emails in Mailpit.
 
 ---
 
@@ -278,3 +311,26 @@ ok
 - Profile: counts in one index-only query, plus paginated lists of posts, liked posts (by like time) and comments;
   404 for unknown users.
 - 229 tests green; ADR-0011 and ADR-0012.
+
+---
+
+## #11 — 2026-09-30 — Accept bulk delete (D10.1) and finish with Step 11
+
+**Agent:** Claude Code (Claude Opus 5.5), in reply to D10.1 and the Step 11 plan (seed data, final README, AI summary)
+
+**Prompt:**
+
+```text
+ok
+```
+
+**Outcome:**
+
+- Accepted D10.1 and finished Steps 10 and 11:
+  - `POST /posts/bulk-delete`: best effort per id (`not_found` / `forbidden`), all-or-nothing in the database (rows
+    locked, one DELETE, cascades), picture files removed after commit.
+  - `images:prune-orphans`: an hourly sweeper for unreferenced images (with a grace period) and stray media folders.
+  - Demo seed data created through the use cases (demo@example.com / password), verified on a fresh database.
+  - The final README (run and test, API, architecture, decisions and trade-offs, testing, left out and more time,
+    AI usage), this session summary, and ADR-0013.
+- 239 tests green (96 unit, 32 integration, 111 feature).
