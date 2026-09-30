@@ -2,9 +2,9 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Modules\Identity\Infrastructure\Persistence\UserModel;
 
 class DatabaseSeeder extends Seeder
 {
@@ -15,10 +15,9 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
+        UserModel::factory()->create([
             'name' => 'Test User',
+            'username' => 'test_user',
             'email' => 'test@example.com',
         ]);
     }
