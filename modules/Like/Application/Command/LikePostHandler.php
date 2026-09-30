@@ -9,7 +9,8 @@ use Modules\Like\Domain\Exception\PostNotFound;
 use Modules\Like\Domain\Model\Like;
 use Modules\Like\Domain\Model\LikeId;
 use Modules\Like\Domain\Repository\LikeRepository;
-use Modules\Post\Application\Contract\PostLikeCounter;
+use Modules\Post\Application\Contract\PostCounters;
+use Modules\Post\Application\Contract\PostDirectory;
 use Modules\Shared\Application\Port\Clock;
 use Modules\Shared\Application\Port\TransactionManager;
 use Modules\Shared\Domain\Model\PostId;
@@ -19,7 +20,8 @@ final readonly class LikePostHandler
 {
     public function __construct(
         private LikeRepository $likes,
-        private PostLikeCounter $posts,
+        private PostDirectory $posts,
+        private PostCounters $counters,
         private TransactionManager $transactions,
         private Clock $clock,
     ) {}
@@ -33,12 +35,12 @@ final readonly class LikePostHandler
     public function handle(PostId $postId, UserId $actor): LikeStateView
     {
         return $this->transactions->run(function () use ($postId, $actor): LikeStateView {
-            if (! $this->posts->exists($postId)) {
+            if ($this->posts->authorOf($postId) === null) {
                 throw PostNotFound::create();
             }
 
             $added = $this->likes->add(new Like(LikeId::generate(), $postId, $actor, $this->clock->now()));
-            $count = $added ? $this->posts->increment($postId) : $this->posts->current($postId);
+            $count = $added ? $this->counters->incrementLikes($postId) : $this->counters->likes($postId);
 
             return new LikeStateView($postId->value, true, $count);
         });

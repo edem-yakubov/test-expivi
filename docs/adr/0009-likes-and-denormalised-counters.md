@@ -33,8 +33,8 @@ and hits every timeline request) versus a denormalised `likes_count` column kept
   `UPDATE posts SET likes_count = likes_count ± 1 … RETURNING likes_count`. The row lock serialises concurrent
   changes, so no update is lost and the count always equals the number of rows.
 - **Module boundary:** the Like module owns the `likes` table. It changes the counter through the Post module's
-  `PostLikeCounter` contract rather than writing to `posts` directly. The post read model joins `likes`
-  read-only for `viewer.has_liked`.
+  `PostLikeCounter` contract (split into `PostDirectory` and `PostCounters` when comments arrived) rather than
+  writing to `posts` directly. The post read model joins `likes` read-only for `viewer.has_liked`.
 - **Safety net:** `php artisan posts:reconcile-counters` recomputes the counters from the rows and fixes any drift,
   e.g. after a manual database edit. It normally fixes nothing.
 - Likes are deleted with their post or their user (`ON DELETE CASCADE`, ADR-0006).

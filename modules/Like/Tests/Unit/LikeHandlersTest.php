@@ -7,8 +7,9 @@ namespace Modules\Like\Tests\Unit;
 use Modules\Like\Application\Command\LikePostHandler;
 use Modules\Like\Application\Command\UnlikePostHandler;
 use Modules\Like\Domain\Exception\PostNotFound;
-use Modules\Like\Tests\Doubles\FakePostLikeCounter;
 use Modules\Like\Tests\Doubles\InMemoryLikeRepository;
+use Modules\Post\Tests\Doubles\FakePostCounters;
+use Modules\Post\Tests\Doubles\FakePostDirectory;
 use Modules\Shared\Domain\Model\PostId;
 use Modules\Shared\Domain\Model\UserId;
 use Modules\Shared\Tests\Doubles\FrozenClock;
@@ -17,8 +18,6 @@ use PHPUnit\Framework\TestCase;
 
 final class LikeHandlersTest extends TestCase
 {
-    private FakePostLikeCounter $posts;
-
     private LikePostHandler $like;
 
     private UnlikePostHandler $unlike;
@@ -28,12 +27,13 @@ final class LikeHandlersTest extends TestCase
     protected function setUp(): void
     {
         $likes = new InMemoryLikeRepository;
-        $this->posts = new FakePostLikeCounter;
-        $this->like = new LikePostHandler($likes, $this->posts, new ImmediateTransactionManager, new FrozenClock);
-        $this->unlike = new UnlikePostHandler($likes, $this->posts, new ImmediateTransactionManager);
+        $posts = new FakePostDirectory;
+        $counters = new FakePostCounters;
+        $this->like = new LikePostHandler($likes, $posts, $counters, new ImmediateTransactionManager, new FrozenClock);
+        $this->unlike = new UnlikePostHandler($likes, $posts, $counters, new ImmediateTransactionManager);
 
         $this->post = PostId::generate();
-        $this->posts->addPost($this->post);
+        $posts->add($this->post, UserId::generate());
     }
 
     public function test_liking_twice_counts_once(): void

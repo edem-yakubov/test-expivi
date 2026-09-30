@@ -10,7 +10,8 @@ use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
-use Modules\Post\Application\Contract\PostLikeCounter;
+use Modules\Post\Application\Contract\PostCounters;
+use Modules\Post\Application\Contract\PostDirectory;
 use Modules\Post\Application\Port\LatestPostTracker;
 use Modules\Post\Application\Query\PostReadModel;
 use Modules\Post\Domain\Event\PostPublished;
@@ -19,7 +20,8 @@ use Modules\Post\Domain\Repository\PostRepository;
 use Modules\Post\Infrastructure\Cache\CacheLatestPostTracker;
 use Modules\Post\Infrastructure\Console\ReconcileCountersCommand;
 use Modules\Post\Infrastructure\Listener\RecordLatestPublishedPost;
-use Modules\Post\Infrastructure\Persistence\DatabasePostLikeCounter;
+use Modules\Post\Infrastructure\Persistence\DatabasePostCounters;
+use Modules\Post\Infrastructure\Persistence\DatabasePostDirectory;
 use Modules\Post\Infrastructure\Persistence\DatabasePostReadModel;
 use Modules\Post\Infrastructure\Persistence\EloquentPostRepository;
 use Modules\Shared\Infrastructure\Provider\ModuleServiceProvider;
@@ -32,7 +34,8 @@ final class PostServiceProvider extends ModuleServiceProvider
     public array $bindings = [
         PostRepository::class => EloquentPostRepository::class,
         PostReadModel::class => DatabasePostReadModel::class,
-        PostLikeCounter::class => DatabasePostLikeCounter::class,
+        PostDirectory::class => DatabasePostDirectory::class,
+        PostCounters::class => DatabasePostCounters::class,
         LatestPostTracker::class => CacheLatestPostTracker::class,
     ];
 
