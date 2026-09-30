@@ -37,8 +37,8 @@ Instructions for every AI agent working in this repository (Claude Code, Junie, 
 
 - **PHP 8.4 / Laravel 13**, local environment via **Laravel Sail**. After Step 1, run commands through Sail
   (`vendor/bin/sail artisan …`, `vendor/bin/sail composer …`, `vendor/bin/sail test`).
-- **PHPUnit** for tests, **not Pest**. Pest ships with the skeleton and gets removed in Step 1; ignore Pest
-  instructions in the Boost block until the guidelines are regenerated.
+- **PHPUnit** for tests, **not Pest** (Pest was removed in Step 1). Test methods follow the Laravel stub style:
+  `public function test_guest_cannot_create_a_post(): void`.
 - **`spatie/laravel-data`** for every DTO and for input validation. **Never create `FormRequest` classes.**
 - **`spatie/laravel-medialibrary`** for files (custom UUID `Media` model).
 - **UUID v7** for every primary key. Identities are generated in the Domain layer, not by the database.
@@ -79,7 +79,6 @@ Dependency rules. No tool enforces them (Deptrac was rejected in D1.4), so check
 
 ## Overrides of the Boost guidelines below
 
-- **Tests:** PHPUnit, not Pest (see above).
 - **Folders:** the new base folder `src/` for modules and the `docs/` folder are approved.
 - **Dependencies:** the packages named in this file and in `docs/PLAN.md` Step 1 are approved. Anything else still
   needs the user's approval.
@@ -232,20 +231,18 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - If you have modified any PHP files, you must run `vendor/bin/pint --dirty --format agent` before finalizing changes to ensure your code matches the project's expected style.
 - Do not run `vendor/bin/pint --test --format agent`, simply run `vendor/bin/pint --format agent` to fix any formatting issues.
 
-=== pest/core rules ===
+=== phpunit/core rules ===
 
-# Pest
+# PHPUnit
 
-- This project uses Pest. Create tests with `php artisan make:test --pest {name}`.
+- This project uses PHPUnit. Create tests with `php artisan make:test --phpunit {name}`.
 - Do not include the test suite directory in `{name}`. Use `SomeFeatureTest`, not `Feature/SomeFeatureTest`.
 - Read the `testing-best-practices` skill for guidance on coverage, naming, structure, dependency isolation, and review.
-- Do not delete tests or test files without approval. They are part of the application.
 
 ## Running Tests
 
 - Run the narrowest set of tests that covers the change. Pass a file path or `--filter=testName` to `php artisan test --compact`.
 - Rerun a test after each change to it.
-- Run `vendor/bin/pest` to call the test runner directly. It accepts the same file path and `--filter=testName` arguments.
-- After the feature tests pass, ask the user to run the complete suite with `php artisan test --compact`.
+- Run `vendor/bin/phpunit` to call the test runner directly. It accepts the same file path and `--filter=testName` arguments.
 
 </laravel-boost-guidelines>

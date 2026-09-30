@@ -16,7 +16,7 @@ agents. They are imported here:
 - **Laravel Boost MCP** is configured in `.mcp.json`. Use `search-docs` before relying on version-specific
   Laravel/package APIs, and `database-schema` / `database-query` instead of ad-hoc tinker.
 - **Skills** in `.claude/skills/` (Boost-generated): activate `laravel-best-practices` for backend code and
-  `testing-best-practices` for tests. Where they suggest `FormRequest`, Eloquent API Resources or Pest, the
-  project rules in `AGENTS.md` win.
+  `testing-best-practices` for tests. Where they suggest `FormRequest` or Eloquent API Resources, the project
+  rules in `AGENTS.md` win.
 - **Commits** end with the `Co-Authored-By` trailer from the session's attribution settings. Commit and push each
   logical change straight to `origin main` as it lands (D1.5). No branches or PRs, no force-push.
