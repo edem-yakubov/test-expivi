@@ -14,3 +14,6 @@ significant ones get an ADR here.
 | [0002](0002-uuid-v7-identifiers-generated-in-the-domain.md) | UUID v7 identifiers generated in the domain | Accepted | prompt #1, D1.1 |
 | [0003](0003-api-errors-as-problem-details.md) | API errors as RFC 9457 problem details | Accepted | D2.7 |
 | [0004](0004-authentication-with-sanctum-tokens.md) | Authentication with Sanctum personal access tokens | Accepted | D3.1, D3.2 |
+| [0005](0005-post-types-as-class-table-inheritance.md) | Post types as class table inheritance | Accepted | D4.1–D4.3 |
+| [0006](0006-post-deletion-and-authorization.md) | Post deletion and authorization | Accepted | D4.4, D4.5 |
+| [0007](0007-contract-tested-openapi-documentation.md) | Contract-tested OpenAPI documentation | Accepted | D11.1 |

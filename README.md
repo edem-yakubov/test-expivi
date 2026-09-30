@@ -45,6 +45,9 @@ curl -s -X POST http://localhost:8000/api/v1/auth/register \
 curl -s http://localhost:8000/api/v1/me -H 'Accept: application/json' -H "Authorization: Bearer <token>"
 ```
 
+Interactive documentation (Swagger UI) is at <http://localhost:8000/docs>, generated from
+[`docs/openapi.yaml`](docs/openapi.yaml). The test suite checks every API response against that document.
+
 Every error is an RFC 9457 problem (`application/problem+json`) with a `type`, `title`, `status` and `detail`, plus
 `errors` for field-level problems.
 
@@ -75,6 +78,7 @@ RFC 9457 problem details ([ADR-0003](docs/adr/0003-api-errors-as-problem-details
 | The brief | [`docs/ASSIGNMENT.md`](docs/ASSIGNMENT.md) |
 | Plan, step status and decision log | [`docs/PLAN.md`](docs/PLAN.md) |
 | Architecture Decision Records | [`docs/adr/`](docs/adr/) |
+| API specification (OpenAPI 3.0.3) | [`docs/openapi.yaml`](docs/openapi.yaml), rendered at `/docs` |
 | AI usage: every prompt, verbatim | [`PROMPTS.md`](PROMPTS.md) |
 | Agent instructions | [`AGENTS.md`](AGENTS.md), [`CLAUDE.md`](CLAUDE.md) |
 

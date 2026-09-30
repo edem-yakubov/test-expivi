@@ -14,6 +14,7 @@ Maintained according to the rule in [`CLAUDE.md`](CLAUDE.md) / [`AGENTS.md`](AGE
 | 4 | 2026-09-30 | Question: what do the review agents do without tests? |
 | 5 | 2026-09-30 | Question: why is the review taking so long? |
 | 6 | 2026-09-30 | Accept the Step 3 recommendations (Sanctum tokens, email + username) |
+| 7 | 2026-09-30 | Accept the Step 4 recommendations and contract-tested OpenAPI docs |
 
 ---
 
@@ -171,3 +172,31 @@ ok
 - Shared additions: field-level domain errors, `CurrentActor`, strict Eloquent mode, a required morph map, and
   snake_case JSON wrapped in `data`.
 - 82 tests green, plus ADR-0004 and the new conventions in `AGENTS.md`.
+
+---
+
+## #7 — 2026-09-30 — Accept the Step 4 recommendations and contract-tested OpenAPI docs
+
+**Agent:** Claude Code (Claude Opus 5.5), in reply to the Step 4 decisions (D4.1–D4.5) and the proposal to settle
+D11.1 (API docs) early
+
+**Prompt:**
+
+```text
+ok
+```
+
+**Outcome:**
+
+- Accepted D4.1–D4.5, and D11.1 early.
+- Implemented Step 4, the Post module:
+  - Class-table inheritance (`posts` + `post_videos`) with CHECK constraints.
+  - A `Post` aggregate composed with type-specific content, text and video URL rules (allowlist, provider
+    detection), and author-only delete (403 problem).
+  - Cascading deletion with `PostDeleted` published after commit, and a one-query read model with the author
+    embedded.
+  - `POST /posts`, `GET /posts/{post}`, `DELETE /posts/{post}`.
+- API docs: `docs/openapi.yaml` in OpenAPI 3.0.3 (the PHP validators don't support 3.1). Every feature-test
+  response is validated against it, with Swagger UI at `/docs`.
+- Found and documented a laravel-data gotcha: rules of absent properties with defaults are skipped.
+- 138 tests green; ADR-0005 to ADR-0007.

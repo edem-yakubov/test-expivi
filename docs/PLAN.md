@@ -14,7 +14,7 @@
 | 1 | Tooling & local infrastructure (Sail, PHPUnit, packages, QA) | ✅ |
 | 2 | Architecture skeleton & Shared Kernel | ✅ |
 | 3 | Identity: registration, login, current user | ✅ |
-| 4 | Posts: types, create/show/delete, authorization & errors | ⬜ |
+| 4 | Posts: types, create/show/delete, authorization & errors | ✅ |
 | 5 | Media: picture posts, avatars, async thumbnails, storage | ⬜ |
 | 6 | Timeline: pagination, fuzzy search, polling | ⬜ |
 | 7 | Likes: idempotent like/unlike under concurrency | ⬜ |
@@ -245,14 +245,18 @@ Spatie internals (image resizing itself).
 - [x] ADR-0004 (authentication)
 - Done: 82 tests (39 unit, 12 integration, 31 feature); Pint, Larastan level 8 and CI green
 
-### Step 4 — Posts core ⬜
+### Step 4 — Posts core ✅
 
-- Posts schema per **D4.1**; `Post` aggregate with type-specific content; `TextPost`, `VideoPost` now,
-  `PicturePost` in Step 5
-- Create text/video post, show post, delete post (author only)
-- Authorization & error convention (**D4.5**) applied through the domain exception mapping
-- Deletion behaviour (**D4.4**): comments/likes/files; `PostDeleted` event
-- ADRs: post type modelling, deletion policy, authorization response
+- [x] Class-table-inheritance schema (**D4.1**): `posts` + `post_videos`, CHECK constraints, cascading type rows
+- [x] `Post` aggregate composed with a type-specific `PostContent` (`TextContent`, `VideoContent`; `PictureContent`
+  in Step 5), `PostText` (**D4.2**), `VideoUrl` with a configurable allowlist and provider detection (**D4.3**)
+- [x] `POST /posts`, `GET /posts/{post}`, `DELETE /posts/{post}`. Only the author deletes → 403
+  `/problems/not-post-author` (**D4.5**); deletion cascades and publishes `PostDeleted` after commit (**D4.4**)
+- [x] Read model: one query with the author embedded and viewer flags (`viewer.can_delete`)
+- [x] API docs pulled forward (**D11.1**): `docs/openapi.yaml` (OpenAPI 3.0.3), every feature-test response
+  validated against it, Swagger UI at `/docs`
+- [x] ADR-0005 (post types), ADR-0006 (deletion and authorization), ADR-0007 (API docs)
+- Done: 138 tests (68 unit, 17 integration, 53 feature); Pint, Larastan level 8 and CI green
 
 ### Step 5 — Media & picture posts ⬜
 
@@ -298,7 +302,7 @@ Spatie internals (image resizing itself).
 
 ### Step 11 — Docs & delivery ⬜
 
-- Final OpenAPI pass (**D11.1**), demo seeders, README (run, test, design decisions, trade-offs, left out, more
+- Final OpenAPI review (the spec grows with every step since Step 4, **D11.1**), demo seeders, README (run, test, design decisions, trade-offs, left out, more
   time), AI-trail summary in `PROMPTS.md`, final review against the brief's "What we look at" list
 
 ## 9. Decision log
@@ -335,11 +339,11 @@ Accepted architectural decisions get an ADR in [`docs/adr/`](adr/).
 |----|----------|---------|----------------|--------|
 | D3.1 | Auth mechanism | Sanctum personal access tokens · Sanctum SPA cookies · Passport (OAuth2) · JWT | Sanctum tokens: first-party, works for web and mobile, revocable per device | **Accepted** (prompt #6) |
 | D3.2 | User identity fields | email + unique `username` handle; login by email | as stated | **Accepted** (prompt #6) |
-| D4.1 | Post type modelling | **class-table inheritance** (`posts` + `post_pictures` + `post_videos`, shared PK) · polymorphic content tables · table per type + UNION · JSON column | CTI: one table to paginate/search/count and to reference from likes/comments with real FKs; type tables hold only their own fields; no nullable columns for other types | Proposed |
-| D4.2 | Text rules | max 280 chars; required for text posts, optional for picture/video | as stated | Proposed |
-| D4.3 | Video URL rules | any `https` URL · configurable host allowlist | https only, ≤ 2048 chars, configurable allowlist (YouTube, Vimeo by default), provider detected | Proposed |
-| D4.4 | Deletion policy | hard delete, cascade likes/comments via FK, files deleted asynchronously after commit · soft delete + delayed purge | hard delete. The brief asks for no restore flow; FKs keep the DB consistent and file cleanup can't roll back a committed delete | Proposed |
-| D4.5 | Non-owner response | 403 · 404 | 403 problem+json: posts and comments are public, so hiding their existence buys nothing. Ownership is checked in the aggregate and mapped centrally | Proposed |
+| D4.1 | Post type modelling | **class-table inheritance** (`posts` + `post_pictures` + `post_videos`, shared PK) · polymorphic content tables · table per type + UNION · JSON column | CTI: one table to paginate/search/count and to reference from likes/comments with real FKs; type tables hold only their own fields; no nullable columns for other types | **Accepted** (prompt #7) |
+| D4.2 | Text rules | max 280 chars; required for text posts, optional for picture/video | as stated | **Accepted** (prompt #7) |
+| D4.3 | Video URL rules | any `https` URL · configurable host allowlist | https only, ≤ 2048 chars, configurable allowlist (YouTube, Vimeo by default), provider detected | **Accepted** (prompt #7) |
+| D4.4 | Deletion policy | hard delete, cascade likes/comments via FK, files deleted asynchronously after commit · soft delete + delayed purge | hard delete. The brief asks for no restore flow; FKs keep the DB consistent and file cleanup can't roll back a committed delete | **Accepted** (prompt #7) |
+| D4.5 | Non-owner response | 403 · 404 | 403 problem+json: posts and comments are public, so hiding their existence buys nothing. Ownership is checked in the aggregate and mapped centrally | **Accepted** (prompt #7) |
 | D5.1 | Picture upload flow | single multipart `POST /posts` · two-step upload then attach `media_id` | single multipart: atomic, no orphan uploads; two-step noted as future work | Proposed |
 | D5.2 | Image limits | JPEG/PNG/WebP, ≤ 5 MB, ≤ 8192×8192 px, content-sniffed MIME, no SVG/GIF | as stated; SVG is an XSS vector, the pixel cap guards against decompression bombs | Proposed |
 | D5.3 | Thumbnails & state | queued conversions (`thumb`, `medium`, WebP); status column on `media` | as stated; status is exposed on the post payload | Proposed |
@@ -359,7 +363,7 @@ Accepted architectural decisions get an ADR in [`docs/adr/`](adr/).
 | D8.2 | Comment rules | 1–500 chars; list oldest → newest, cursor-paginated | as stated | Proposed |
 | D9.1 | Profile shape | header + separate paginated lists · one aggregated response | separate lists: each is unbounded and needs its own pagination | Proposed |
 | D10.1 | Bulk delete semantics | best-effort with per-item result (`deleted` / `not_found` / `forbidden`) · all-or-nothing | best-effort, max 100 ids, owned posts deleted in one transaction, files cleaned after commit | Proposed |
-| D11.1 | API documentation | hand-written OpenAPI 3.1 + contract tests · Scramble (laravel-data support is paid) · Postman only | hand-written OpenAPI validated in feature tests (docs can't drift), served with a UI at `/docs` | Proposed |
+| D11.1 | API documentation | hand-written OpenAPI 3.1 + contract tests · Scramble (laravel-data support is paid) · Postman only | hand-written OpenAPI validated in feature tests (docs can't drift), served with a UI at `/docs` | **Accepted early** (prompt #7), so the spec grows with every step. OpenAPI **3.0.3**, since the PHP validators don't support 3.1 (ADR-0007) |
 
 ## 10. Out of scope (candidates for "with more time")
 

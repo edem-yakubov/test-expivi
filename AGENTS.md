@@ -96,6 +96,8 @@ Dependency rules. No tool enforces them (Deptrac was rejected in D1.4), so check
   `InvariantViolation`) with a client-safe message. Its class name becomes the public error code, so name it well.
 - **Auth:** protect routes with `auth:sanctum`; get the actor with `Modules\Shared\Infrastructure\Http\CurrentActor`
   and pass the `UserId` into handlers. Handlers never read Laravel auth.
+- **API docs:** every endpoint, response field and error must be in `docs/openapi.yaml`. Feature tests validate
+  every API response against it and fail on anything undocumented; update the spec together with the code.
 - **Conditional validation:** a Data property with a conditional rule (`RequiredIf`, `RequiredWith`, …) must not
   have a default value. laravel-data skips every rule of an absent property that has a default.
 - **Responses:** return Laravel Data views from controllers. JSON is snake_case and wrapped in `data` (global
