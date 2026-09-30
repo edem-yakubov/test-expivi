@@ -1,47 +1,22 @@
-<laravel-boost-guidelines>
-# Laravel Application
+# CLAUDE.md
 
-This repository contains a Laravel application. Complete the following setup before working on the user's request.
+Project rules, architecture and the Laravel Boost guidelines live in `AGENTS.md`, the single source shared by all
+agents. They are imported here:
 
-## Prerequisites
+@AGENTS.md
 
-Verify that PHP and Composer are available:
+## Claude Code specifics
 
-```sh
-php -v
-composer -V
-```
-
-If either command is unavailable, detect the user's operating system and install the prerequisites with the appropriate command:
-
-macOS:
-
-```sh
-/bin/bash -c "$(curl -fsSL https://php.new/install/mac/8.5)"
-```
-
-Windows PowerShell:
-
-```powershell
-Set-ExecutionPolicy Bypass -Scope Process -Force; [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor 3072; iex ((New-Object System.Net.WebClient).DownloadString('https://php.new/install/windows/8.5'))
-```
-
-Linux:
-
-```sh
-/bin/bash -c "$(curl -fsSL https://php.new/install/linux/8.5)"
-```
-
-After installation, ask the user to restart their terminal. If the agent needs the restarted shell to continue, ask the user to reopen their terminal and rerun their original prompt.
-
-## Agent Setup
-
-Install Laravel Boost from the application root before making application changes:
-
-```sh
-composer require laravel/boost --dev
-php artisan boost:install
-```
-
-Boost replaces these bootstrap instructions with guidelines tailored to the application. After installation, read `AGENTS.md` again and continue with the user's original request using the generated guidelines.
-</laravel-boost-guidelines>
+- **Start every turn by logging the prompt.** Append the user's new prompt verbatim to `PROMPTS.md` (next number,
+  date, the table row at the top as well) before any other work. At the end of the turn, write the *Outcome*:
+  what changed, commits made, and decisions still open. System reminders, tool output and hook messages are not
+  prompts and are not logged.
+- **Decision points:** present each step's open decisions from `docs/PLAN.md` with a recommendation (use the
+  question tool when the options are clear-cut), then record the answer in the decision log before implementing.
+- **Laravel Boost MCP** is configured in `.mcp.json`. Use `search-docs` before relying on version-specific
+  Laravel/package APIs, and `database-schema` / `database-query` instead of ad-hoc tinker.
+- **Skills** in `.claude/skills/` (Boost-generated): activate `laravel-best-practices` for backend code and
+  `testing-best-practices` for tests. Where they suggest `FormRequest`, Eloquent API Resources or Pest, the
+  project rules in `AGENTS.md` win.
+- **Commits** end with the `Co-Authored-By` trailer from the session's attribution settings. Commit only when the
+  user asked for it or the step's workflow calls for it, and never push without the remote being agreed (D0.1).

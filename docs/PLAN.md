@@ -1,0 +1,357 @@
+# Implementation Plan — Twitter-like API
+
+> Source brief: [`docs/ASSIGNMENT.md`](ASSIGNMENT.md) · Decisions: [`docs/adr/`](adr/) · Prompt trail: [`PROMPTS.md`](../PROMPTS.md)
+>
+> This is a living document. We work **one step at a time**: before each step starts, the open decisions of that
+> step are presented with a recommendation, the user decides, and the accepted outcome is recorded in the
+> [decision log](#9-decision-log) (and as an ADR when it is architecturally significant).
+
+**Status legend:** ✅ done · 🔄 in progress · ⏳ waiting for decisions · ⬜ not started
+
+| Step | Title | Status |
+|------|-------|--------|
+| 0 | Repository bootstrap & AI trail | 🔄 (GitHub remote pending) |
+| 1 | Tooling & local infrastructure (Sail, PHPUnit, packages, QA) | ⏳ |
+| 2 | Architecture skeleton & Shared Kernel | ⏳ |
+| 3 | Identity: registration, login, current user | ⬜ |
+| 4 | Posts: types, create/show/delete, authorization & errors | ⬜ |
+| 5 | Media: picture posts, avatars, async thumbnails, storage | ⬜ |
+| 6 | Timeline: pagination, fuzzy search, polling | ⬜ |
+| 7 | Likes: idempotent like/unlike under concurrency | ⬜ |
+| 8 | Comments: CRUD + queued email to the post owner | ⬜ |
+| 9 | Public profile: posts, liked posts, comments | ⬜ |
+| 10 | Bonus: bulk delete with storage consistency | ⬜ |
+| 11 | API docs, seed data, README, AI-trail wrap-up | ⬜ |
+
+---
+
+## 1. Goal
+
+Build a Twitter-like REST API in Laravel covering users, posts (text / picture / video), comments, likes and media
+uploads, plus the "beyond CRUD" requirements: fuzzy search, a performant polling endpoint, asynchronous thumbnails
+with a visible processing state, race-safe likes, queued email notifications and (bonus) bulk delete. The code
+should be structured the way we would structure a large codebase that several developers maintain for years, and
+every significant choice must be explainable in the review call.
+
+## 2. Fixed decisions (given in prompt #1)
+
+| Topic | Decision |
+|-------|----------|
+| Framework / runtime | Laravel 13, PHP 8.4 |
+| Local environment | Laravel Sail (Docker Compose) |
+| Architecture | DDD, each module fully hexagonal: Domain (Model), Application, Infrastructure, Tests |
+| Testing | PHPUnit (Pest, which ships with the skeleton, gets removed) |
+| Files | `spatie/laravel-medialibrary` |
+| DTOs & input validation | `spatie/laravel-data` (no `FormRequest` classes) |
+| Identifiers | UUID v7 for every primary key |
+| VCS / hosting | Git + GitHub (the brief requires a private repo with real history) |
+
+## 3. Target architecture (proposal, finalised in Step 2)
+
+### 3.1 Modules (bounded contexts)
+
+| Module | Owns | Talks to |
+|--------|------|----------|
+| **Shared** (kernel) | Building blocks: `AggregateRoot`, `DomainEvent`, UUIDv7 identifier base + cross-module IDs (`UserId`, `PostId`), domain exception hierarchy, `Clock`; application ports (`TransactionManager`, `EventBus`), pagination DTOs; Laravel adapters, problem+json error rendering, module service-provider base, test base classes | — |
+| **Identity** | Users, registration, login/logout (tokens), current user, public profile header, avatar | Media (upload port) |
+| **Post** | Posts and their three types, create/show/delete, bulk delete, timeline, fuzzy search, polling, posts-by-author | Media (upload port) |
+| **Media** | Image storage, file validation constraints, thumbnail generation, processing state (pending/ready/failed), disk configuration. Wraps Spatie Media Library behind an application port | — |
+| **Like** | Like/unlike, one-like-per-user guarantee, liked-posts-by-user | Post (via domain events for counters) |
+| **Comment** | Comments, comments-by-user, notifying the post owner by queued email | Identity (recipient lookup via port) |
+
+### 3.2 Layout of one module
+
+```
+src/Post/
+├── Domain/                       # pure PHP: no Laravel, no Eloquent, no facades
+│   ├── Model/                    # aggregates, entities, value objects (Post, PicturePost, PostText, VideoUrl…)
+│   ├── Event/                    # domain events (PostCreated, PostDeleted…)
+│   ├── Repository/               # repository interfaces (ports)
+│   └── Exception/                # PostNotFound, NotPostAuthor…
+├── Application/
+│   ├── Command/                  # write use cases: CreatePost + CreatePostHandler…
+│   ├── Query/                    # read use cases + read-model ports (TimelineQuery, PostSearch…)
+│   ├── Data/                     # Laravel Data DTOs (input + output views)
+│   └── Port/                     # outbound ports to other modules / services
+├── Infrastructure/
+│   ├── Http/                     # driving adapters: controllers, routes.php
+│   ├── Persistence/              # Eloquent models, repository adapters, mappers, migrations, factories
+│   ├── Search/                   # PostgreSQL trigram search adapter
+│   ├── Queue/                    # jobs, listeners
+│   └── Provider/                 # PostServiceProvider: binds ports → adapters, loads routes & migrations
+└── Tests/
+    ├── Unit/                     # domain + application with in-memory adapters (no framework boot)
+    ├── Integration/              # adapters against real PostgreSQL / fake storage
+    └── Feature/                  # HTTP end-to-end through the kernel
+```
+
+`app/` keeps only the Laravel bootstrap (providers list, exception rendering hook); all business code lives in
+modules under `src/`.
+
+### 3.3 Dependency rules (enforced by Deptrac in CI)
+
+- `Domain` depends only on `Shared\Domain` and small pure libraries (`ramsey/uuid`).
+- `Application` depends on its `Domain`, `Shared\Domain|Application`, and `spatie/laravel-data`.
+- `Infrastructure` may depend on everything, including Laravel.
+- Across modules, a module may use another module's **Application** contracts (ports, queries, DTOs) and domain
+  events, never another module's Domain internals or Infrastructure.
+- **CQRS-lite:** writes always go through aggregates and repositories. Reads that list data (timeline, profile)
+  use query services that may join tables across modules for performance. They are owned by the module serving the
+  endpoint and return DTOs, not aggregates.
+
+### 3.4 Request flow
+
+```
+Write: HTTP → Controller → Laravel Data (validated input) → Command handler
+            → Aggregate (enforces invariants, records events) → Repository port → Eloquent adapter
+            → commit → domain events dispatched after commit → listeners / queued jobs
+
+Read:  HTTP → Controller → Query handler → Read-model port → optimised SQL → Laravel Data view → JSON
+```
+
+### 3.5 Cross-cutting conventions (proposed)
+
+- **API:** JSON only, versioned under `/api/v1`, `snake_case` fields, ISO-8601 UTC timestamps.
+- **Errors:** RFC 9457 `application/problem+json`, mapped centrally from the domain exception hierarchy
+  (`NotFound` → 404, `Forbidden` → 403, `Conflict` → 409, validation → 422).
+- **Auth:** every content endpoint needs authentication (the brief says content is for logged-in users only).
+- **IDs:** UUIDv7 generated in the Domain (aggregate identity is known before persistence). PostgreSQL `uuid`
+  columns. v7 values are time-ordered, so B-tree inserts stay sequential and `ORDER BY id` works as "newest first"
+  for keyset pagination.
+- **Async:** Redis queues for thumbnails, emails and storage cleanup; jobs are dispatched after commit.
+- **N+1 guard:** `Model::preventLazyLoading()` outside production, plus query-count assertions on list endpoints.
+
+## 4. Data model (draft, PostgreSQL)
+
+| Table | Key columns | Notes |
+|-------|-------------|-------|
+| `users` | `id uuid PK`, `name`, `username` unique, `email` unique, `password`, `bio` null, timestamps | avatar via Media |
+| `personal_access_tokens` | `id uuid PK`, `tokenable` **uuidMorphs**, … | Sanctum, customised for UUIDs |
+| `posts` | `id uuid PK`, `author_id FK users`, `type` (`text`/`picture`/`video`, CHECK), `text` null, `likes_count`, `comments_count`, timestamps | base table of class-table inheritance; GIN trigram index on `text`; index `(author_id, id DESC)` |
+| `post_pictures` | `post_id uuid PK/FK posts ON DELETE CASCADE`, `media_id`, `alt_text` null | picture-only fields |
+| `post_videos` | `post_id uuid PK/FK posts ON DELETE CASCADE`, `url`, `provider` null | video-only fields |
+| `media` | Spatie schema with `id uuid PK`, `model` **uuidMorphs**, + `processing_status`, `processing_error` | custom Media model |
+| `likes` | `id uuid PK`, `post_id FK CASCADE`, `user_id FK CASCADE`, `created_at`, **UNIQUE (post_id, user_id)** | index `(user_id, id DESC)` for "liked by user" |
+| `comments` | `id uuid PK`, `post_id FK CASCADE`, `author_id FK`, `text`, timestamps | indexes `(post_id, id)`, `(author_id, id DESC)` |
+
+## 5. API surface (draft)
+
+All routes under `/api/v1`; everything except register/login requires `Authorization: Bearer <token>`.
+
+| Method | Path | Purpose |
+|--------|------|---------|
+| POST | `/auth/register` | create account → user + token |
+| POST | `/auth/login` | → user + token |
+| POST | `/auth/logout` | revoke current token |
+| GET | `/me` | current user |
+| POST / DELETE | `/me/avatar` | upload / remove avatar (multipart) |
+| GET | `/users/{id}` | public profile header (name, avatar, bio, counters) |
+| GET | `/users/{id}/posts` · `/liked-posts` · `/comments` | profile lists (cursor-paginated) |
+| GET | `/posts?q=&cursor=` | timeline, optional fuzzy search |
+| GET | `/posts/poll?after={postId}` | posts newer than the client's newest post |
+| POST | `/posts` | create text / video (JSON) or picture (multipart) post |
+| GET | `/posts/{id}` | single post |
+| DELETE | `/posts/{id}` | delete own post |
+| POST | `/posts/bulk-delete` | bonus: delete several own posts |
+| PUT / DELETE | `/posts/{id}/like` | like / unlike (idempotent) |
+| GET / POST | `/posts/{id}/comments` | list / create comments |
+| DELETE | `/comments/{id}` | delete own comment |
+
+Each post in a list carries everything a client needs to render it: author (`id`, `name`, `username`, avatar
+URLs), `type`, `text`, type-specific payload (picture: processing `status`, original + thumbnail URLs; video: `url`,
+`provider`), `likes_count`, `comments_count`, `created_at`, and viewer flags (`liked_by_me`, `can_delete`).
+
+## 6. Testing strategy
+
+| Level | Location | What | Why |
+|-------|----------|------|-----|
+| Unit | `src/*/Tests/Unit` | value objects, aggregate invariants (text length, video URL, only-author-deletes, status transitions), command handlers with in-memory repositories | fast, no framework boot, documents the business rules |
+| Integration | `src/*/Tests/Integration` | Eloquent repositories and CTI mapping, trigram search, unique-like constraint, media adapter and conversion-status listeners | adapters are where persistence bugs hide; needs real PostgreSQL |
+| Feature | `src/*/Tests/Feature` | every endpoint: 401 / 422 / 403 / happy path, JSON shape checked against OpenAPI, side effects with `Queue` / `Notification` / `Storage` fakes, query-count guard on lists | the contract clients depend on |
+| Architecture | Deptrac | layer and module boundaries | keeps the architecture from eroding over years |
+
+Tests run against a dedicated PostgreSQL `testing` database (Sail creates it), not SQLite, because search,
+`uuid` columns and constraint behaviour are PostgreSQL-specific. We don't test framework or Spatie internals
+(image resizing itself).
+
+## 7. Quality gates & tooling
+
+- `composer lint` (Pint), `composer analyse` (Larastan), `composer arch` (Deptrac), `composer test` (PHPUnit),
+  `composer ci` runs all four.
+- GitHub Actions runs `composer ci` with PostgreSQL + Redis service containers on every push and PR.
+- Definition of Done for each step: tests green, all gates green, OpenAPI updated for new endpoints, ADR written
+  for accepted decisions, plan status and `PROMPTS.md` outcome updated, commits pushed.
+
+## 8. Implementation steps
+
+### Step 0 — Repository bootstrap & AI trail 🔄
+
+- [x] `git init` (`main`), baseline commit of the untouched skeleton
+- [x] `AGENTS.md` project rules (outside the Boost-generated block), `CLAUDE.md` workflow, `PROMPTS.md`
+- [x] `docs/ASSIGNMENT.md`, this plan, ADR scaffold
+- [ ] Private GitHub repository + push (**D0.1**)
+
+### Step 1 — Tooling & local infrastructure ⏳
+
+- `composer.json`: `php ^8.4`; install Sail with the chosen services (**D1.1**, **D1.2**) and add a `queue` worker
+  service to `compose.yaml`
+- Replace Pest with PHPUnit: remove Pest packages and `tests/Pest.php`, convert the example tests, define
+  `Unit` / `Integration` / `Feature` suites in `phpunit.xml`
+- Install `laravel/sanctum` (`install:api`), `spatie/laravel-data`, `spatie/laravel-medialibrary`,
+  `league/flysystem-aws-s3-v3`; dev: `larastan/larastan`, `deptrac/deptrac`
+- Remove frontend scaffolding if API-only (**D1.3**)
+- Composer QA scripts + GitHub Actions workflow (**D1.4**)
+- Regenerate Boost guidelines (`boost.json`: `sail: true`; PHPUnit instead of Pest)
+- Done when: `sail up -d`, `sail artisan migrate`, `sail composer ci` all green
+
+### Step 2 — Architecture skeleton & Shared Kernel ⏳
+
+- Module layout, PSR-4 autoload, test autoload + `phpunit.xml` globs (**D2.1**, **D2.5**, **D2.6**)
+- Module service-provider convention (bind ports, load `routes.php` and migrations)
+- Shared Domain: `AggregateRoot` (records events), `DomainEvent`, `Identifier` (UUIDv7), `UserId`, `PostId`,
+  exception hierarchy (`NotFound`, `Forbidden`, `Conflict`, `InvariantViolation`), `Clock`
+- Shared Application: `TransactionManager`, `EventBus` (dispatch after commit), cursor-page DTO
+- Shared Infrastructure: Laravel adapters, problem+json renderer (**D2.7**), API v1 route group, base test cases
+- Deptrac layers and module rules; one sample test per level to prove the suites run
+- ADR-0001 (modular DDD + hexagonal), ADR-0002 (UUIDv7)
+
+### Step 3 — Identity ⬜
+
+- `User` aggregate (`UserId`, `Email`, `Username`, `HashedPassword` port), `UserRepository`
+- Register / login / logout / `GET /me` / `GET /users/{id}` header; auth mechanism per **D3.1**
+- Sanctum token model on UUIDs, throttling on auth endpoints
+- Tests: unit (VOs, uniqueness via repository), feature (401, 422, duplicate email → 422, login failure, logout
+  revokes the token)
+
+### Step 4 — Posts core ⬜
+
+- Posts schema per **D4.1**; `Post` aggregate with type-specific content; `TextPost`, `VideoPost` now,
+  `PicturePost` in Step 5
+- Create text/video post, show post, delete post (author only)
+- Authorization & error convention (**D4.5**) applied through the domain exception mapping
+- Deletion behaviour (**D4.4**): comments/likes/files; `PostDeleted` event
+- ADRs: post type modelling, deletion policy, authorization response
+
+### Step 5 — Media & picture posts ⬜
+
+- Custom UUID `Media` model + migration; media disk from env (`MEDIA_DISK`, local `public` by default,
+  S3/MinIO by configuration only) (**D5.5**)
+- Picture post creation (**D5.1**) with validation limits (**D5.2**)
+- Queued conversions (thumbnails) and processing state lifecycle (**D5.3**): `pending` → `ready` | `failed`
+- Failure policy (**D5.4**): retries, final state, retry command
+- Avatars through the same Media port
+- File removal on post deletion happens asynchronously after commit
+- ADR: media processing & failure handling
+
+### Step 6 — Timeline ⬜
+
+- Paginated timeline (**D6.1**) with author, likes/comments counts, viewer flags, media, no N+1
+- Fuzzy search via `PostSearch` port (**D6.2**), with an explicit list of limits in the ADR
+- Polling endpoint (**D6.3**) with a cheap "nothing new" path
+- ADRs: search, polling
+
+### Step 7 — Likes ⬜
+
+- `PUT` / `DELETE /posts/{id}/like`, idempotent (**D7.1**)
+- Concurrency: `UNIQUE (post_id, user_id)` + `INSERT … ON CONFLICT DO NOTHING`; counter strategy (**D7.2**)
+- Tests: double like = one row, count stays correct, unlike when not liked is a no-op
+
+### Step 8 — Comments ⬜
+
+- Create / list / delete (author only) comments (**D8.2**)
+- `CommentPlaced` domain event → queued email notification to the post owner after commit (**D8.1**); Mailpit in
+  Sail to inspect
+- Tests: `Notification::fake()` assertions, no email when commenting on your own post
+
+### Step 9 — Public profile ⬜
+
+- Profile header + posts / liked posts / comments lists (**D9.1**)
+
+### Step 10 — Bulk delete (bonus) ⬜
+
+- Semantics and partial-failure contract (**D10.1**)
+- One DB transaction for the rows; files deleted by queued jobs after commit with retries; orphan sweeper command.
+  Invariant: the database never references a missing file; storage can briefly hold orphans
+- ADR: bulk delete & DB/storage consistency
+
+### Step 11 — Docs & delivery ⬜
+
+- Final OpenAPI pass (**D11.1**), demo seeders, README (run, test, design decisions, trade-offs, left out, more
+  time), AI-trail summary in `PROMPTS.md`, final review against the brief's "What we look at" list
+
+## 9. Decision log
+
+Status: **Fixed** (given by the user) · **Proposed** (awaiting decision) · **Accepted** · **Rejected**.
+Accepted architectural decisions get an ADR in [`docs/adr/`](adr/).
+
+### Step 0–1 — bootstrap & tooling
+
+| ID | Decision | Options | Recommendation | Status |
+|----|----------|---------|----------------|--------|
+| D0.1 | GitHub repository | private repo under `edem-yakubov`; name TBD | private, e.g. `expivi-twitter-api`, push `main` | Proposed |
+| D1.1 | Database | **PostgreSQL** · MySQL 8 | PostgreSQL: `pg_trgm` gives real fuzzy search with index support; native `uuid` type; partial and GIN indexes. MySQL FULLTEXT has no typo tolerance and stores UUIDs as `char(36)`/`binary(16)` | Proposed |
+| D1.2 | Sail services | pgsql, redis, mailpit, minio, + `queue` worker container | all: Redis for queue/cache, Mailpit to show the comment email, MinIO to prove the S3 switch is config-only | Proposed |
+| D1.3 | Frontend scaffolding | keep · remove Vite/Tailwind/npm | remove: API-only project, less noise | Proposed |
+| D1.4 | QA tooling | Pint + Larastan (level) + Deptrac + GitHub Actions | all of them, Larastan level 8 | Proposed |
+| D1.5 | Git workflow | commits on `main` · branch per step + PR + merge commit | branch per step, PR, **merge commit (no squash)**, Conventional Commits | Proposed |
+
+### Step 2 — architecture skeleton
+
+| ID | Decision | Options | Recommendation | Status |
+|----|----------|---------|----------------|--------|
+| D2.1 | Module root & namespace | `src/` + product namespace (e.g. `Chirp\`) · `src/` + `Src\` · `modules/` + `Modules\` | `src/` with a short product namespace | Proposed |
+| D2.2 | Where HTTP adapters live | `Infrastructure/Http` · separate `Presentation` layer | `Infrastructure/Http` (driving adapters are infrastructure; matches the requested 4-part layout) | Proposed |
+| D2.3 | Laravel Data placement | **A:** Data objects are the Application DTOs (commands, queries, views) · **B:** Data objects only in HTTP adapters, mapped to plain Application commands | A: less mapping code; Domain stays framework-free; Deptrac allows `Application → laravel-data` | Proposed |
+| D2.4 | Domain vs persistence model | pure domain entities + Eloquent models as persistence adapters with mappers · Eloquent models as entities | pure domain + mappers (that's what "full hexagonal" means), CQRS-lite reads | Proposed |
+| D2.5 | Migrations location | per module `Infrastructure/Persistence/Migrations` · global `database/migrations` | per module (cohesion); Laravel still orders them globally by timestamp | Proposed |
+| D2.6 | Tests location & DB | co-located `src/*/Tests/{Unit,Integration,Feature}` on PostgreSQL `testing` DB · top-level `tests/` · SQLite in-memory | co-located, PostgreSQL | Proposed |
+| D2.7 | Error format | RFC 9457 problem+json · Laravel default `{message, errors}` | problem+json, validation errors kept under `errors` | Proposed |
+
+### Steps 3–5 — identity, posts, media
+
+| ID | Decision | Options | Recommendation | Status |
+|----|----------|---------|----------------|--------|
+| D3.1 | Auth mechanism | Sanctum personal access tokens · Sanctum SPA cookies · Passport (OAuth2) · JWT | Sanctum tokens: first-party, works for web and mobile, revocable per device | Proposed |
+| D3.2 | User identity fields | email + unique `username` handle; login by email | as stated | Proposed |
+| D4.1 | Post type modelling | **class-table inheritance** (`posts` + `post_pictures` + `post_videos`, shared PK) · polymorphic content tables · table per type + UNION · JSON column | CTI: one table to paginate/search/count and to reference from likes/comments with real FKs; type tables hold only their own fields; no nullable columns for other types | Proposed |
+| D4.2 | Text rules | max 280 chars; required for text posts, optional for picture/video | as stated | Proposed |
+| D4.3 | Video URL rules | any `https` URL · configurable host allowlist | https only, ≤ 2048 chars, configurable allowlist (YouTube, Vimeo by default), provider detected | Proposed |
+| D4.4 | Deletion policy | hard delete, cascade likes/comments via FK, files deleted asynchronously after commit · soft delete + delayed purge | hard delete. The brief asks for no restore flow; FKs keep the DB consistent and file cleanup can't roll back a committed delete | Proposed |
+| D4.5 | Non-owner response | 403 · 404 | 403 problem+json: posts and comments are public, so hiding their existence buys nothing. Ownership is checked in the aggregate and mapped centrally | Proposed |
+| D5.1 | Picture upload flow | single multipart `POST /posts` · two-step upload then attach `media_id` | single multipart: atomic, no orphan uploads; two-step noted as future work | Proposed |
+| D5.2 | Image limits | JPEG/PNG/WebP, ≤ 5 MB, ≤ 8192×8192 px, content-sniffed MIME, no SVG/GIF | as stated; SVG is an XSS vector, the pixel cap guards against decompression bombs | Proposed |
+| D5.3 | Thumbnails & state | queued conversions (`thumb`, `medium`, WebP); status column on `media` | as stated; status is exposed on the post payload | Proposed |
+| D5.4 | Processing failure | 3 retries with backoff → `failed`; post stays visible with the original image; artisan command re-queues failed media | as stated | Proposed |
+| D5.5 | Storage & URLs | `MEDIA_DISK` env (`public` default, `s3` for S3/MinIO); public URLs · signed temporary URLs | env-driven disk, public URLs (content is visible to all users anyway) | Proposed |
+
+### Steps 6–11 — timeline, likes, comments, profile, bulk, docs
+
+| ID | Decision | Options | Recommendation | Status |
+|----|----------|---------|----------------|--------|
+| D6.1 | Timeline pagination | cursor (keyset on UUIDv7 `id DESC`) · offset/page numbers | cursor: O(1) per page, no duplicates or skips when new posts arrive while scrolling | Proposed |
+| D6.2 | Fuzzy search | PostgreSQL `pg_trgm` (GIN, `ILIKE` + `word_similarity`) behind a `PostSearch` port · Scout + Meilisearch · MySQL FULLTEXT | `pg_trgm`: no extra infrastructure, index-backed, typo-tolerant; results in recency order to keep cursor paging; Meilisearch is one adapter away | Proposed |
+| D6.3 | Polling | stateless `?after=<newest id the client has>` + cached "latest post id" fast path · server-side "last seen" per user · ETag/304 | stateless cursor + cache fast path (no DB hit when nothing is new); document the commit-order race and its mitigation | Proposed |
+| D7.1 | Like semantics | `PUT`/`DELETE /posts/{id}/like` idempotent · `POST` toggle | idempotent PUT/DELETE; unique constraint + `ON CONFLICT DO NOTHING` | Proposed |
+| D7.2 | Like/comment counts | denormalised counters updated atomically in the same transaction · `COUNT` subqueries per page | counters, changed only when a row was actually inserted/deleted; reconcile command | Proposed |
+| D8.1 | Comment notification | domain event → queued mail notification after commit; skip self-comments | as stated | Proposed |
+| D8.2 | Comment rules | 1–500 chars; list oldest → newest, cursor-paginated | as stated | Proposed |
+| D9.1 | Profile shape | header + separate paginated lists · one aggregated response | separate lists: each is unbounded and needs its own pagination | Proposed |
+| D10.1 | Bulk delete semantics | best-effort with per-item result (`deleted` / `not_found` / `forbidden`) · all-or-nothing | best-effort, max 100 ids, owned posts deleted in one transaction, files cleaned after commit | Proposed |
+| D11.1 | API documentation | hand-written OpenAPI 3.1 + contract tests · Scramble (laravel-data support is paid) · Postman only | hand-written OpenAPI validated in feature tests (docs can't drift), served with a UI at `/docs` | Proposed |
+
+## 10. Out of scope (candidates for "with more time")
+
+Follow graph and personalised home feed · email verification and password reset · editing posts · reposts,
+quotes and threaded replies · hashtags and mentions · real-time push (Reverb/WebSockets) instead of polling ·
+moderation and reporting · soft delete/restore · account deletion · video upload/transcoding · relevance-ranked
+search · observability (Telescope/Pulse) · i18n.
+
+## 11. Risks & mitigations
+
+| Risk | Mitigation |
+|------|------------|
+| Spatie Media Library and Sanctum assume integer keys | custom `Media` / `PersonalAccessToken` models and migrations using `uuid` + `uuidMorphs` |
+| Polling can miss a post whose transaction commits after a newer one (IDs are assigned before commit) | short transactions (file upload happens before the DB transaction), overlap window + client-side de-duplication, documented in the ADR |
+| DB and storage drift apart (storage isn't transactional) | delete files only after commit, queued with retries, orphan sweeper command |
+| Trigram search quality/performance at scale | threshold tuning, minimum query length, `PostSearch` port allows swapping to Meilisearch |
+| Full hexagonal adds mapping boilerplate | module templates/conventions established in Step 2; CQRS-lite reads avoid hydrating aggregates for lists |
