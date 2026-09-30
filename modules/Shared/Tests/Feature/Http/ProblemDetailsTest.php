@@ -21,6 +21,9 @@ final class ProblemDetailsTest extends TestCase
     {
         parent::setUp();
 
+        // The probe routes exist only in this test, so they are not part of the documented API
+        $this->withoutApiContractValidation();
+
         Route::middleware('api')->prefix('api/v1/probe')->group(function (): void {
             Route::get('not-found', fn () => throw new WidgetNotFound('Widget 42 does not exist.'));
             Route::get('access-denied', fn () => throw new NotWidgetOwner('Only the owner can change this widget.'));

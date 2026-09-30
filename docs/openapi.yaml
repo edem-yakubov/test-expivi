@@ -1,0 +1,347 @@
+openapi: 3.0.3
+
+info:
+  title: Twitter-like API
+  version: 1.0.0
+  description: |
+    REST API for a Twitter-like platform: users, posts (text, picture, video), comments and likes.
+
+    **Authentication.** Register or log in to get a token, then send it on every request as
+    `Authorization: Bearer <token>`. Every endpoint except register and login requires it.
+
+    **Responses.** JSON with snake_case fields. Successful responses wrap the resource in `data`.
+
+    **Errors.** Every error is an RFC 9457 problem (`application/problem+json`) with `type`, `title`,
+    `status` and `detail`. Validation problems, and business rules tied to one field, add `errors` with
+    messages per field. Generic HTTP errors use the type `about:blank`; domain errors use
+    `/problems/<error-code>`, listed on each operation.
+
+    This document is contract-tested: the feature test suite checks every API response against it.
+
+servers:
+  - url: http://localhost:8000
+    description: Local environment (Laravel Sail)
+
+tags:
+  - name: Auth
+    description: Accounts and access tokens
+  - name: Users
+    description: Own account and public profiles
+
+security:
+  - bearerAuth: []
+
+paths:
+  /api/v1/auth/register:
+    post:
+      tags: [Auth]
+      operationId: register
+      summary: Create an account
+      description: Creates the account and signs the new user in on the given device (defaults to "api").
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Account created; the token is ready to use.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessTokenResponse'
+        '422':
+          description: |
+            Invalid input (`/problems/validation-failed`), or the email (`/problems/email-already-taken`)
+            or username (`/problems/username-already-taken`) belongs to another account.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v1/auth/login:
+    post:
+      tags: [Auth]
+      operationId: login
+      summary: Log in
+      description: |
+        Issues a new token for the device. An unknown email and a wrong password get the same answer, so the
+        response doesn't reveal which accounts exist. At most 5 attempts per minute per email and IP.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessTokenResponse'
+        '422':
+          description: Invalid input (`/problems/validation-failed`) or wrong credentials (`/problems/invalid-credentials`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v1/auth/logout:
+    post:
+      tags: [Auth]
+      operationId: logout
+      summary: Log out
+      description: Revokes the token used for this request. Tokens on other devices stay valid.
+      responses:
+        '204':
+          description: Token revoked.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/me:
+    get:
+      tags: [Users]
+      operationId: getCurrentUser
+      summary: Own account
+      responses:
+        '200':
+          description: The signed-in user, including private fields.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentUserResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/users/{user}:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    get:
+      tags: [Users]
+      operationId: getUserProfile
+      summary: Public profile
+      responses:
+        '200':
+          description: The user's public profile header.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfileResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Token from register or login.
+
+  parameters:
+    UserId:
+      name: user
+      in: path
+      required: true
+      description: User id (UUID). Anything else is a 404.
+      schema:
+        type: string
+        format: uuid
+
+  responses:
+    Unauthorized:
+      description: Missing, invalid, expired or revoked token.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Unauthorized
+            status: 401
+            detail: Authentication is required to access this resource.
+    NotFound:
+      description: The resource doesn't exist (a domain type such as `/problems/user-not-found`, or `about:blank`).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    TooManyRequests:
+      description: Rate limit exceeded; retry after the number of seconds in `Retry-After`.
+      headers:
+        Retry-After:
+          description: Seconds to wait before retrying.
+          schema:
+            type: integer
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+  schemas:
+    Problem:
+      type: object
+      description: RFC 9457 problem details.
+      required: [type, title, status, detail]
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          description: '`about:blank` for generic HTTP errors, `/problems/<error-code>` for domain and validation errors.'
+          example: /problems/validation-failed
+        title:
+          type: string
+          example: Validation failed
+        status:
+          type: integer
+          example: 422
+        detail:
+          type: string
+          example: The username must be 3 to 30 characters.
+        errors:
+          type: object
+          description: Messages per input field.
+          additionalProperties:
+            type: array
+            items:
+              type: string
+
+    RegisterRequest:
+      type: object
+      required: [name, username, email, password]
+      properties:
+        name:
+          type: string
+          maxLength: 50
+          example: Jane Doe
+        username:
+          type: string
+          pattern: '^[A-Za-z0-9_]{3,30}$'
+          description: Shown as typed, unique regardless of case.
+          example: jane_doe
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          example: jane@example.com
+        password:
+          type: string
+          format: password
+          minLength: 8
+        bio:
+          type: string
+          nullable: true
+          maxLength: 160
+        device_name:
+          type: string
+          nullable: true
+          maxLength: 100
+          description: Name for the token, e.g. "Jane's iPhone". Defaults to "api".
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+        device_name:
+          type: string
+          nullable: true
+          maxLength: 100
+
+    CurrentUser:
+      type: object
+      required: [id, name, username, email, bio, created_at]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        username:
+          type: string
+        email:
+          type: string
+          format: email
+        bio:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+
+    UserProfile:
+      type: object
+      required: [id, name, username, bio, created_at]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        username:
+          type: string
+        bio:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+
+    AccessToken:
+      type: object
+      required: [user, token, token_type, expires_at]
+      additionalProperties: false
+      properties:
+        user:
+          $ref: '#/components/schemas/CurrentUser'
+        token:
+          type: string
+          description: 'Send as `Authorization: Bearer <token>`.'
+          example: 01a0f208-885c-7342-b11f-2419c0cfa255|JjoTuWsUoS1Ue1bjmQ8cIXS6OYpVm26afh3zhKbo4057e8ad
+        token_type:
+          type: string
+          enum: [Bearer]
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+
+    AccessTokenResponse:
+      type: object
+      required: [data]
+      additionalProperties: false
+      properties:
+        data:
+          $ref: '#/components/schemas/AccessToken'
+
+    CurrentUserResponse:
+      type: object
+      required: [data]
+      additionalProperties: false
+      properties:
+        data:
+          $ref: '#/components/schemas/CurrentUser'
+
+    UserProfileResponse:
+      type: object
+      required: [data]
+      additionalProperties: false
+      properties:
+        data:
+          $ref: '#/components/schemas/UserProfile'
