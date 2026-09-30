@@ -10,10 +10,15 @@ use Modules\Shared\Domain\Model\PostId;
 use RuntimeException;
 
 /**
- * Simulates the database failing while a post is saved.
+ * Simulates the database failing while posts are saved or removed.
  */
 final class FailingPostRepository implements PostRepository
 {
+    /**
+     * @param  list<Post>  $lockable  what lockForDeletion() finds before the removal fails
+     */
+    public function __construct(private readonly array $lockable = []) {}
+
     public function save(Post $post): void
     {
         throw new RuntimeException('database unavailable');
@@ -25,4 +30,14 @@ final class FailingPostRepository implements PostRepository
     }
 
     public function remove(Post $post): void {}
+
+    public function lockForDeletion(array $ids): array
+    {
+        return $this->lockable;
+    }
+
+    public function removeMany(array $posts): void
+    {
+        throw new RuntimeException('database unavailable');
+    }
 }

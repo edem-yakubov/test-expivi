@@ -28,6 +28,26 @@ final class InMemoryPostRepository implements PostRepository
         unset($this->posts[$post->id->value]);
     }
 
+    public function lockForDeletion(array $ids): array
+    {
+        $posts = [];
+
+        foreach ($ids as $id) {
+            if (isset($this->posts[$id->value])) {
+                $posts[] = $this->posts[$id->value];
+            }
+        }
+
+        return $posts;
+    }
+
+    public function removeMany(array $posts): void
+    {
+        foreach ($posts as $post) {
+            unset($this->posts[$post->id->value]);
+        }
+    }
+
     /**
      * @return list<Post>
      */

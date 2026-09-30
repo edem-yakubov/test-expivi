@@ -35,7 +35,29 @@ final readonly class EloquentPostRepository implements PostRepository
 
     public function remove(Post $post): void
     {
-        // Type rows (and later likes and comments) go with it through ON DELETE CASCADE
+        // Type rows, likes and comments go with it through ON DELETE CASCADE
         PostModel::query()->whereKey($post->id->value)->delete();
+    }
+
+    public function lockForDeletion(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        return array_values(PostModel::query()
+            ->with(['video', 'picture'])
+            ->whereKey(array_map(fn (PostId $id): string => $id->value, $ids))
+            ->lockForUpdate()
+            ->get()
+            ->map(fn (PostModel $model): Post => PostMapper::toDomain($model))
+            ->all());
+    }
+
+    public function removeMany(array $posts): void
+    {
+        if ($posts !== []) {
+            PostModel::query()->whereKey(array_map(fn (Post $post): string => $post->id->value, $posts))->delete();
+        }
     }
 }

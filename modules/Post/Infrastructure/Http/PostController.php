@@ -6,6 +6,8 @@ namespace Modules\Post\Infrastructure\Http;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
+use Modules\Post\Application\Command\BulkDeletePosts;
+use Modules\Post\Application\Command\BulkDeletePostsHandler;
 use Modules\Post\Application\Command\CreatePost;
 use Modules\Post\Application\Command\CreatePostHandler;
 use Modules\Post\Application\Command\DeletePostHandler;
@@ -75,6 +77,15 @@ final readonly class PostController
     public function show(string $post, GetPostHandler $handler): PostView
     {
         return $handler->handle(PostId::fromString($post), $this->actor->id());
+    }
+
+    /**
+     * POST /posts/bulk-delete: 200 with the outcome per id. POST, not DELETE, because many clients and proxies drop
+     * the body of a DELETE request; and 200, not 201, since nothing is created.
+     */
+    public function bulkDestroy(BulkDeletePosts $command, BulkDeletePostsHandler $handler): JsonResponse
+    {
+        return response()->json(['data' => $handler->handle($command, $this->actor->id())->toArray()]);
     }
 
     /**

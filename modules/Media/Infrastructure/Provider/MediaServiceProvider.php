@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Modules\Media\Application\Contract\ImageLibrary;
 use Modules\Media\Application\Port\ThumbnailGenerator;
 use Modules\Media\Domain\Repository\ImageRepository;
+use Modules\Media\Infrastructure\Console\PruneOrphanImagesCommand;
 use Modules\Media\Infrastructure\Console\RetryFailedImagesCommand;
 use Modules\Media\Infrastructure\Library\SpatieImageLibrary;
 use Modules\Media\Infrastructure\Persistence\EloquentImageRepository;
@@ -32,7 +33,7 @@ final class MediaServiceProvider extends ModuleServiceProvider
         Relation::morphMap(['image' => ImageModel::class]);
 
         if ($this->app->runningInConsole()) {
-            $this->commands([RetryFailedImagesCommand::class]);
+            $this->commands([RetryFailedImagesCommand::class, PruneOrphanImagesCommand::class]);
         }
     }
 }
