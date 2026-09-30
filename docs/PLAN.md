@@ -13,7 +13,7 @@
 | 0 | Repository bootstrap & AI trail | ✅ |
 | 1 | Tooling & local infrastructure (Sail, PHPUnit, packages, QA) | ✅ |
 | 2 | Architecture skeleton & Shared Kernel | ✅ |
-| 3 | Identity: registration, login, current user | ⬜ |
+| 3 | Identity: registration, login, current user | ✅ |
 | 4 | Posts: types, create/show/delete, authorization & errors | ⬜ |
 | 5 | Media: picture posts, avatars, async thumbnails, storage | ⬜ |
 | 6 | Timeline: pagination, fuzzy search, polling | ⬜ |
@@ -230,14 +230,20 @@ Spatie internals (image resizing itself).
 - [x] ADR-0001 (modular DDD + hexagonal), ADR-0002 (UUIDv7), ADR-0003 (problem details)
 - Done: 30 tests (13 unit, 6 integration, 11 feature); Pint, Larastan level 8 and CI green
 
-### Step 3 — Identity ⬜
+### Step 3 — Identity ✅
 
-- `User` aggregate (`UserId`, `Email`, `Username`, `HashedPassword` port), `UserRepository`
-- Install the auth package chosen in **D3.1** (e.g. `php artisan install:api` for Sanctum)
-- Register / login / logout / `GET /me` / `GET /users/{id}` header; auth mechanism per **D3.1**
-- Sanctum token model on UUIDs, throttling on auth endpoints
-- Tests: unit (VOs, uniqueness via repository), feature (401, 422, duplicate email → 422, login failure, logout
-  revokes the token)
+- [x] `User` aggregate (`Email`, `Username`, `DisplayName`, `Bio`, `HashedPassword`), `UserRegistered` event,
+  `UserRepository` port with an Eloquent adapter that turns unique-index races into domain errors
+- [x] Sanctum installed without `install:api` (modules own their routes). UUID token model, `user` morph alias,
+  30-day token lifetime, token-only guard
+- [x] `POST /auth/register` (201, signs in), `POST /auth/login` (200), `POST /auth/logout` (current device only),
+  `GET /me`, `GET /users/{id}` (public header, no email)
+- [x] Login and register throttled; identical answers for unknown email and wrong password; API guests always get a
+  401 problem
+- [x] Shared additions: field-level domain errors, `CurrentActor`, strict Eloquent mode, required morph map,
+  snake_case + `data`-wrapped responses
+- [x] ADR-0004 (authentication)
+- Done: 82 tests (39 unit, 12 integration, 31 feature); Pint, Larastan level 8 and CI green
 
 ### Step 4 — Posts core ⬜
 
@@ -327,8 +333,8 @@ Accepted architectural decisions get an ADR in [`docs/adr/`](adr/).
 
 | ID | Decision | Options | Recommendation | Status |
 |----|----------|---------|----------------|--------|
-| D3.1 | Auth mechanism | Sanctum personal access tokens · Sanctum SPA cookies · Passport (OAuth2) · JWT | Sanctum tokens: first-party, works for web and mobile, revocable per device | Proposed |
-| D3.2 | User identity fields | email + unique `username` handle; login by email | as stated | Proposed |
+| D3.1 | Auth mechanism | Sanctum personal access tokens · Sanctum SPA cookies · Passport (OAuth2) · JWT | Sanctum tokens: first-party, works for web and mobile, revocable per device | **Accepted** (prompt #6) |
+| D3.2 | User identity fields | email + unique `username` handle; login by email | as stated | **Accepted** (prompt #6) |
 | D4.1 | Post type modelling | **class-table inheritance** (`posts` + `post_pictures` + `post_videos`, shared PK) · polymorphic content tables · table per type + UNION · JSON column | CTI: one table to paginate/search/count and to reference from likes/comments with real FKs; type tables hold only their own fields; no nullable columns for other types | Proposed |
 | D4.2 | Text rules | max 280 chars; required for text posts, optional for picture/video | as stated | Proposed |
 | D4.3 | Video URL rules | any `https` URL · configurable host allowlist | https only, ≤ 2048 chars, configurable allowlist (YouTube, Vimeo by default), provider detected | Proposed |

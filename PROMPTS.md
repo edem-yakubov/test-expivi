@@ -13,6 +13,7 @@ Maintained according to the rule in [`CLAUDE.md`](CLAUDE.md) / [`AGENTS.md`](AGE
 | 3 | 2026-09-30 | Git flow: no PRs, commit and push to `main` |
 | 4 | 2026-09-30 | Question: what do the review agents do without tests? |
 | 5 | 2026-09-30 | Question: why is the review taking so long? |
+| 6 | 2026-09-30 | Accept the Step 3 recommendations (Sanctum tokens, email + username) |
 
 ---
 
@@ -144,3 +145,29 @@ Implemented Step 2:
 - 30 tests (13 unit, 6 integration on PostgreSQL, 11 feature).
 - ADR-0001 to ADR-0003, and code conventions in `AGENTS.md`.
 CI is green.
+
+---
+
+## #6 — 2026-09-30 — Accept the Step 3 recommendations (Sanctum tokens, email + username)
+
+**Agent:** Claude Code (Claude Opus 5.5), in reply to the Step 3 decisions (D3.1 auth mechanism, D3.2 user fields)
+
+**Prompt:**
+
+```text
+ok
+```
+
+**Outcome:**
+
+- Accepted D3.1 (Sanctum personal access tokens) and D3.2 (email + unique username, login by email).
+- Implemented Step 3, the Identity module:
+  - `User` aggregate and value objects.
+  - Register (201, signs the user in), login (200), logout (current device only), `GET /me` and
+    `GET /users/{id}`.
+  - Sanctum tokens on UUIDs with a 30-day lifetime; throttled login and registration.
+  - Identical answers for an unknown email and a wrong password.
+  - Races between concurrent registrations are caught by unique indexes and turned into domain errors.
+- Shared additions: field-level domain errors, `CurrentActor`, strict Eloquent mode, a required morph map, and
+  snake_case JSON wrapped in `data`.
+- 82 tests green, plus ADR-0004 and the new conventions in `AGENTS.md`.

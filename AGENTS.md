@@ -94,6 +94,13 @@ Dependency rules. No tool enforces them (Deptrac was rejected in D1.4), so check
 - **Identities:** `XxxId::generate()` in the domain (UUID v7). Parse client input with `XxxId::fromString()`.
 - **Errors:** throw a domain exception of the right category (`NotFound`, `AccessDenied`, `Conflict`,
   `InvariantViolation`) with a client-safe message. Its class name becomes the public error code, so name it well.
+- **Auth:** protect routes with `auth:sanctum`; get the actor with `Modules\Shared\Infrastructure\Http\CurrentActor`
+  and pass the `UserId` into handlers. Handlers never read Laravel auth.
+- **Responses:** return Laravel Data views from controllers. JSON is snake_case and wrapped in `data` (global
+  laravel-data config); a POST answers 201 unless the controller sets another status (login returns 200).
+- **Persistence models:** Eloquent models are `final`, use `#[Table(keyType: 'string', incrementing: false)]` and
+  register a morph alias in their module provider (the morph map is required). Larastan reads module migrations
+  for their properties.
 - **Tests:** unit tests extend `PHPUnit\Framework\TestCase` (no framework boot). Integration and feature tests
   extend `Tests\TestCase` and use `RefreshDatabase` when they touch the database. A POST that returns a Laravel
   Data object answers `201 Created`.

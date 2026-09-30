@@ -13,3 +13,4 @@ significant ones get an ADR here.
 | [0001](0001-modular-monolith-with-hexagonal-modules.md) | Modular monolith with DDD and hexagonal modules | Accepted | D2.1–D2.6 |
 | [0002](0002-uuid-v7-identifiers-generated-in-the-domain.md) | UUID v7 identifiers generated in the domain | Accepted | prompt #1, D1.1 |
 | [0003](0003-api-errors-as-problem-details.md) | API errors as RFC 9457 problem details | Accepted | D2.7 |
+| [0004](0004-authentication-with-sanctum-tokens.md) | Authentication with Sanctum personal access tokens | Accepted | D3.1, D3.2 |

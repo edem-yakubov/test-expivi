@@ -33,6 +33,21 @@ The `queue` container runs `queue:work` automatically. A worker keeps the code i
 after changing code used by queued jobs, run `vendor/bin/sail artisan queue:restart` (the container starts a
 fresh worker).
 
+## Try the API
+
+```bash
+# Register (returns a Bearer token)
+curl -s -X POST http://localhost:8000/api/v1/auth/register \
+    -H 'Accept: application/json' -H 'Content-Type: application/json' \
+    -d '{"name":"Jane Doe","username":"jane_doe","email":"jane@example.com","password":"secret-pass-1"}'
+
+# Use the token
+curl -s http://localhost:8000/api/v1/me -H 'Accept: application/json' -H "Authorization: Bearer <token>"
+```
+
+Every error is an RFC 9457 problem (`application/problem+json`) with a `type`, `title`, `status` and `detail`, plus
+`errors` for field-level problems.
+
 ## Quality checks
 
 ```bash
