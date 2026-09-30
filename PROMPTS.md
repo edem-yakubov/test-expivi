@@ -11,6 +11,8 @@ Maintained according to the rule in [`CLAUDE.md`](CLAUDE.md) / [`AGENTS.md`](AGE
 | 1 | 2026-09-30 | Project bootstrap, agent/prompt docs, full implementation plan |
 | 2 | 2026-09-30 | Connect GitHub remote and push; Step 1 decisions |
 | 3 | 2026-09-30 | Git flow: no PRs, commit and push to `main` |
+| 4 | 2026-09-30 | Question: what do the review agents do without tests? |
+| 5 | 2026-09-30 | Question: why is the review taking so long? |
 
 ---
 
@@ -52,7 +54,23 @@ git branch -M main
 git push -u origin main
 ```
 
-**Outcome:** _in progress_
+**Outcome:**
+
+- Added `origin` (private repo `edem-yakubov/test-expivi`) and pushed `main` (D0.1).
+- Asked the Step 1 decisions with the question tool. Answers: PostgreSQL; tests on the PostgreSQL `testing`
+  database; Redis, Mailpit, MinIO and a queue worker; remove the frontend; Larastan level 8 and GitHub Actions.
+  Deptrac was not selected, so it is recorded as rejected.
+- Implemented Step 1, one commit per concern, pushed to `main`:
+  - Sail with PostgreSQL 18, Redis, Mailpit and **RustFS 1.0.0 instead of MinIO**: the `minio/minio` image is
+    gone from Docker Hub and Sail 1.68 ships RustFS as its S3-compatible service.
+  - A `queue` worker container that comes back after `queue:restart`.
+  - PHPUnit instead of Pest.
+  - `spatie/laravel-data`, `spatie/laravel-medialibrary` and the S3 Flysystem adapter.
+  - Frontend scaffolding removed.
+  - Larastan level 8, `composer ci`, and a GitHub Actions workflow (first run green).
+  - Boost guidelines and MCP config regenerated for Sail and PHPUnit.
+  - A README quick start.
+- Sanctum moved to Step 3 because the auth decision (D3.1) is still open.
 
 ---
 
@@ -66,4 +84,46 @@ git push -u origin main
 about git flow: you dont need to create new PR for each step, just commit and push in main
 ```
 
-**Outcome:** _in progress_
+**Outcome:**
+
+Recorded D1.5 as accepted in the user's variant (commit and push straight to `main`, no PRs) and updated the
+working agreement in `AGENTS.md` and the commit rule in `CLAUDE.md`.
+
+---
+
+## #4 — 2026-09-30 — Question: what do the review agents do without tests?
+
+**Agent:** Claude Code (Claude Opus 5.5), asked while the Step 1 review workflow was running
+
+**Prompt:**
+
+```text
+what agents doing if we dont have any tests yet?
+```
+
+**Outcome:** Explained that the Step 1 review workflow doesn't run application tests: three read-only
+reviewers check the Step 1 setup itself (Docker/Sail and env config, the PHPUnit/Larastan/CI tooling, and docs vs.
+accepted decisions), and a skeptic agent tries to refute each finding before it is fixed. Configuration mistakes
+are invisible to tests, so this is where they get caught; feature tests start in Step 2. Offered to stop the run.
+
+---
+
+## #5 — 2026-09-30 — Question: why is the review taking so long?
+
+**Agent:** Claude Code (Claude Opus 5.5), asked while the Step 1 review workflow was running
+
+**Prompt:**
+
+```text
+why its taking so long time??
+```
+
+**Outcome:**
+
+Explained that the review workflow was scoped too broadly for a config-only step: no time budget, and the
+reviewers read vendor sources and ran Sail commands one at a time (about 15 minutes and 54–63 commands each, with
+the verification phase not yet started). The user chose to stop it. I stopped it and checked the risky spots myself:
+- the queue worker comes back after `queue:restart` and still processes jobs;
+- the fresh-clone bootstrap image `laravelsail/php84-composer` exists;
+- the docs had stale MinIO references, now fixed.
+The only gap found was the fresh-clone path. It is now documented in a README quick start.

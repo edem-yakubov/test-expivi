@@ -11,7 +11,7 @@
 | Step | Title | Status |
 |------|-------|--------|
 | 0 | Repository bootstrap & AI trail | ✅ |
-| 1 | Tooling & local infrastructure (Sail, PHPUnit, packages, QA) | 🔄 |
+| 1 | Tooling & local infrastructure (Sail, PHPUnit, packages, QA) | ✅ |
 | 2 | Architecture skeleton & Shared Kernel | ⏳ |
 | 3 | Identity: registration, login, current user | ⬜ |
 | 4 | Posts: types, create/show/delete, authorization & errors | ⬜ |
@@ -194,21 +194,24 @@ Spatie internals (image resizing itself).
 - [x] Private GitHub repository [`edem-yakubov/test-expivi`](https://github.com/edem-yakubov/test-expivi), `main`
   pushed (**D0.1**)
 
-### Step 1 — Tooling & local infrastructure 🔄
+### Step 1 — Tooling & local infrastructure ✅
 
-- [ ] `composer.json`: `php ^8.4`
-- [ ] Sail with PostgreSQL, Redis, Mailpit, MinIO (**D1.1**, **D1.2**) plus a `queue` worker service in
-  `compose.yaml`; `APP_PORT=8000` because port 80 is taken on the dev machine
-- [ ] Replace Pest with PHPUnit: remove Pest packages and `tests/Pest.php`, convert the example tests, point
+- [x] `composer.json`: `php ^8.4`
+- [x] Sail with PostgreSQL 18, Redis, Mailpit, RustFS (**D1.1**, **D1.2**) plus a `queue` worker service in
+  `compose.yaml` (restarts itself after `queue:restart`); `APP_PORT=8000` because port 80 is taken on the dev machine
+- [x] Replace Pest with PHPUnit: remove Pest packages and `tests/Pest.php`, convert the example tests, point
   `phpunit.xml` at the PostgreSQL `testing` database (**D2.6**). The `Integration` suite and module globs follow
   in Step 2
-- [ ] Install the fixed packages: `spatie/laravel-data`, `spatie/laravel-medialibrary`, plus
+- [x] Install the fixed packages: `spatie/laravel-data`, `spatie/laravel-medialibrary`, plus
   `league/flysystem-aws-s3-v3` (the brief needs S3 to be a config-only switch). Their config and migrations are
   published in the steps that use them. Sanctum moved to Step 3, after the auth decision **D3.1**
-- [ ] Remove frontend scaffolding (**D1.3**)
-- [ ] Larastan level 8, composer QA scripts, GitHub Actions workflow (**D1.4**)
-- [ ] Regenerate Boost guidelines (`boost.json`: `sail: true`, PHPUnit instead of Pest, no Tailwind skill)
+- [x] Remove frontend scaffolding (**D1.3**)
+- [x] Larastan level 8, composer QA scripts, GitHub Actions workflow (**D1.4**)
+- [x] Regenerate Boost guidelines (`boost.json`: `sail: true`, PHPUnit instead of Pest, no Tailwind skill); the
+  Boost MCP server now runs through Sail
+- [x] README quick start for a fresh clone
 - Done when: `sail up -d`, `sail artisan migrate` and `sail composer ci` are green locally and on GitHub Actions
+  (met: all green, first CI run passed)
 
 ### Step 2 — Architecture skeleton & Shared Kernel ⏳
 
@@ -242,7 +245,7 @@ Spatie internals (image resizing itself).
 ### Step 5 — Media & picture posts ⬜
 
 - Custom UUID `Media` model + migration; media disk from env (`MEDIA_DISK`, local `public` by default,
-  S3/MinIO by configuration only) (**D5.5**)
+  S3 or RustFS by configuration only) (**D5.5**)
 - Picture post creation (**D5.1**) with validation limits (**D5.2**)
 - Queued conversions (thumbnails) and processing state lifecycle (**D5.3**): `pending` → `ready` | `failed`
 - Failure policy (**D5.4**): retries, final state, retry command
@@ -297,7 +300,7 @@ Accepted architectural decisions get an ADR in [`docs/adr/`](adr/).
 |----|----------|---------|----------------|--------|
 | D0.1 | GitHub repository | private repo under `edem-yakubov`; name TBD | private, e.g. `expivi-twitter-api`, push `main` | **Accepted**: private [`edem-yakubov/test-expivi`](https://github.com/edem-yakubov/test-expivi), remote `origin` (prompt #2) |
 | D1.1 | Database | **PostgreSQL** · MySQL 8 | PostgreSQL: `pg_trgm` gives real fuzzy search with index support; native `uuid` type; partial and GIN indexes. MySQL FULLTEXT has no typo tolerance and stores UUIDs as `char(36)`/`binary(16)` | **Accepted**: PostgreSQL |
-| D1.2 | Sail services | pgsql, redis, mailpit, minio, + `queue` worker container | all: Redis for queue/cache, Mailpit to show the comment email, MinIO to prove the S3 switch is config-only | **Accepted**: all four |
+| D1.2 | Sail services | pgsql, redis, mailpit, minio, + `queue` worker container | all: Redis for queue/cache, Mailpit to show the comment email, MinIO to prove the S3 switch is config-only | **Accepted**: all four. MinIO was replaced by **RustFS 1.0.0**: the `minio/minio` image is gone from Docker Hub and Sail 1.68 ships RustFS as its S3-compatible service |
 | D1.3 | Frontend scaffolding | keep · remove Vite/Tailwind/npm | remove: API-only project, less noise | **Accepted**: remove |
 | D1.4 | QA tooling | Pint + Larastan (level) + Deptrac + GitHub Actions | all of them, Larastan level 8 | **Accepted**: Pint, Larastan level 8, GitHub Actions. **Deptrac rejected**: layer rules are enforced by review |
 | D1.5 | Git workflow | commits on `main` · branch per step + PR + merge commit | branch per step, PR, **merge commit (no squash)**, Conventional Commits | **Accepted (user's variant)**: commit and push straight to `main`, no PRs (prompt #3); Conventional Commits, never squash |
@@ -329,7 +332,7 @@ Accepted architectural decisions get an ADR in [`docs/adr/`](adr/).
 | D5.2 | Image limits | JPEG/PNG/WebP, ≤ 5 MB, ≤ 8192×8192 px, content-sniffed MIME, no SVG/GIF | as stated; SVG is an XSS vector, the pixel cap guards against decompression bombs | Proposed |
 | D5.3 | Thumbnails & state | queued conversions (`thumb`, `medium`, WebP); status column on `media` | as stated; status is exposed on the post payload | Proposed |
 | D5.4 | Processing failure | 3 retries with backoff → `failed`; post stays visible with the original image; artisan command re-queues failed media | as stated | Proposed |
-| D5.5 | Storage & URLs | `MEDIA_DISK` env (`public` default, `s3` for S3/MinIO); public URLs · signed temporary URLs | env-driven disk, public URLs (content is visible to all users anyway) | Proposed |
+| D5.5 | Storage & URLs | `MEDIA_DISK` env (`public` default, `s3` for S3/RustFS); public URLs · signed temporary URLs | env-driven disk, public URLs (content is visible to all users anyway) | Proposed |
 
 ### Steps 6–11 — timeline, likes, comments, profile, bulk, docs
 

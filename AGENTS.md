@@ -45,8 +45,8 @@ Instructions for every AI agent working in this repository (Claude Code, Junie, 
 - **GitHub** for hosting: private repo `edem-yakubov/test-expivi` (the brief requires private).
 - **PostgreSQL** is the database (D1.1). Tests run against the separate PostgreSQL `testing` database, never
   SQLite (D2.6).
-- **Sail services** (D1.2): `pgsql`, `redis` (queues + cache), `mailpit` (mail preview), `minio` (S3-compatible
-  storage) and a `queue` worker container.
+- **Sail services** (D1.2): `pgsql`, `redis` (queues + cache), `mailpit` (mail preview), `rustfs` (S3-compatible
+  storage, replaces MinIO) and a `queue` worker container.
 - **API only** (D1.3): no Vite, Tailwind, npm or Blade pages.
 - **QA gates** (D1.4): Pint, Larastan level 8, PHPUnit, run locally via `composer ci` and on GitHub Actions for
   every push. No Deptrac.
