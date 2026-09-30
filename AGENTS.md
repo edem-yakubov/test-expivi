@@ -101,6 +101,9 @@ Dependency rules. No tool enforces them (Deptrac was rejected in D1.4), so check
   after commit (`removeAllOf()` / `remove()`).
 - **API docs:** every endpoint, response field and error must be in `docs/openapi.yaml`. Feature tests validate
   every API response against it and fail on anything undocumented; update the spec together with the code.
+- **Side effects outside the request** (emails, file removal): publish a domain event or dispatch a job from the
+  transaction; the event bus and `afterCommit` jobs make them run only once the data is committed. Emails go
+  through a queued listener that calls an application handler (the decisions) and a port (the mail adapter).
 - **Read models:** list endpoints build views with one query plus batch lookups (images through
   `ImageLibrary::views()`), never per-row queries. Page responses (`data` + `meta`) are returned as
   `response()->json($page->toArray())`, since a Data response would wrap the nested list in another `data`.

@@ -18,8 +18,8 @@
 | 5 | Media: picture posts, avatars, async thumbnails, storage | ✅ |
 | 7 | Likes: idempotent like/unlike under concurrency (done before 6, prompt #9) | ✅ |
 | 6 | Timeline: pagination, fuzzy search, polling (needs like counts) | ✅ |
-| 8 | Comments: CRUD + queued email to the post owner | ⬜ |
-| 9 | Public profile: posts, liked posts, comments | ⬜ |
+| 8 | Comments: CRUD + queued email to the post owner | ✅ |
+| 9 | Public profile: posts, liked posts, comments | ✅ |
 | 10 | Bonus: bulk delete with storage consistency | ⬜ |
 | 11 | API docs, seed data, README, AI-trail wrap-up | ⬜ |
 
@@ -292,16 +292,21 @@ Spatie internals (image resizing itself).
 - [x] ADR-0010
 - Done: 202 tests; Pint, Larastan level 8 and CI green
 
-### Step 8 — Comments ⬜
+### Step 8 — Comments ✅
 
-- Create / list / delete (author only) comments (**D8.2**)
-- `CommentPlaced` domain event → queued email notification to the post owner after commit (**D8.1**); Mailpit in
-  Sail to inspect
-- Tests: `Notification::fake()` assertions, no email when commenting on your own post
+- [x] Comment module: place (1–500 chars), list oldest first (keyset), delete (author only → 403) (**D8.2**)
+- [x] `posts.comments_count` via `PostCounters` (the Post contract split into `PostDirectory` + `PostCounters`);
+  cascades with post and author; reconcile command covers both counters
+- [x] `CommentPlaced` → queued listener after commit → on-demand mail to the post's author, skipping own posts and
+  deleted comments; recipient from Identity's `UserDirectory` contract (**D8.1**); verified with Mailpit
+- [x] ADR-0011
 
-### Step 9 — Public profile ⬜
+### Step 9 — Public profile ✅
 
-- Profile header + posts / liked posts / comments lists (**D9.1**)
+- [x] `GET /users/{id}` with `counts`; `/users/{id}/posts`, `/liked-posts` (by like time), `/comments`, all
+  keyset-paginated and 404 for unknown users (**D9.1**)
+- [x] ADR-0012
+- Done: 229 tests; Pint, Larastan level 8 and CI green
 
 ### Step 10 — Bulk delete (bonus) ⬜
 
@@ -369,9 +374,9 @@ Accepted architectural decisions get an ADR in [`docs/adr/`](adr/).
 | D6.3 | Polling | stateless `?after=<newest id the client has>` + cached "latest post id" fast path · server-side "last seen" per user · ETag/304 | stateless cursor + cache fast path (no DB hit when nothing is new); document the commit-order race and its mitigation | **Accepted** (prompt #9) |
 | D7.1 | Like semantics | `PUT`/`DELETE /posts/{id}/like` idempotent · `POST` toggle | idempotent PUT/DELETE; unique constraint + `ON CONFLICT DO NOTHING` | **Accepted** (prompt #9) |
 | D7.2 | Like/comment counts | denormalised counters updated atomically in the same transaction · `COUNT` subqueries per page | counters, changed only when a row was actually inserted/deleted; reconcile command | **Accepted** (prompt #9) |
-| D8.1 | Comment notification | domain event → queued mail notification after commit; skip self-comments | as stated | Proposed |
-| D8.2 | Comment rules | 1–500 chars; list oldest → newest, cursor-paginated | as stated | Proposed |
-| D9.1 | Profile shape | header + separate paginated lists · one aggregated response | separate lists: each is unbounded and needs its own pagination | Proposed |
+| D8.1 | Comment notification | domain event → queued mail notification after commit; skip self-comments | as stated | **Accepted** (prompt #10) |
+| D8.2 | Comment rules | 1–500 chars; list oldest → newest, cursor-paginated | as stated, plus author-only delete and a `comments_count` counter like likes | **Accepted** (prompt #10) |
+| D9.1 | Profile shape | header + separate paginated lists · one aggregated response | separate lists: each is unbounded and needs its own pagination | **Accepted** (prompt #10) |
 | D10.1 | Bulk delete semantics | best-effort with per-item result (`deleted` / `not_found` / `forbidden`) · all-or-nothing | best-effort, max 100 ids, owned posts deleted in one transaction, files cleaned after commit | Proposed |
 | D11.1 | API documentation | hand-written OpenAPI 3.1 + contract tests · Scramble (laravel-data support is paid) · Postman only | hand-written OpenAPI validated in feature tests (docs can't drift), served with a UI at `/docs` | **Accepted early** (prompt #7), so the spec grows with every step. OpenAPI **3.0.3**, since the PHP validators don't support 3.1 (ADR-0007) |
 

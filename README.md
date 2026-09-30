@@ -50,7 +50,9 @@ Interactive documentation (Swagger UI) is at <http://localhost:8000/docs>, gener
 [`docs/openapi.yaml`](docs/openapi.yaml). The test suite checks every API response against that document.
 
 The timeline is `GET /api/v1/posts` (cursor-paginated, `?q=` for fuzzy search). New posts can be polled with
-`GET /api/v1/posts/poll?after=<newest id you have>`.
+`GET /api/v1/posts/poll?after=<newest id you have>`. Profiles are `GET /api/v1/users/{id}` plus the paginated
+lists `/posts`, `/liked-posts` and `/comments`. Commenting on someone's post emails them from the queue (see
+Mailpit at <http://localhost:8025>).
 
 Every error is an RFC 9457 problem (`application/problem+json`) with a `type`, `title`, `status` and `detail`, plus
 `errors` for field-level problems.

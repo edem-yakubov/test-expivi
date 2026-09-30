@@ -17,6 +17,7 @@ Maintained according to the rule in [`CLAUDE.md`](CLAUDE.md) / [`AGENTS.md`](AGE
 | 7 | 2026-09-30 | Accept the Step 4 recommendations and contract-tested OpenAPI docs |
 | 8 | 2026-09-30 | Accept the Step 5 recommendations (pictures, thumbnails, storage) |
 | 9 | 2026-09-30 | Accept likes + timeline decisions and doing likes first |
+| 10 | 2026-09-30 | Accept comments, notification and profile decisions |
 
 ---
 
@@ -252,3 +253,28 @@ ok
 - Picture uploads moved before the publish transaction to keep ids in commit order (amends ADR-0008).
 - The contract tests caught two response-shape bugs along the way (a double-wrapped list), both fixed.
 - 202 tests green; ADR-0009 and ADR-0010.
+
+---
+
+## #10 — 2026-09-30 — Accept comments, notification and profile decisions
+
+**Agent:** Claude Code (Claude Opus 5.5), in reply to D8.1, D8.2 and D9.1
+
+**Prompt:**
+
+```text
+ok
+```
+
+**Outcome:**
+
+- Accepted D8.1, D8.2 and D9.1.
+- Comments:
+  - Placing (1–500 characters), listing oldest first and author-only delete (403), with an atomic
+    `comments_count` (the Post contract split into `PostDirectory` + `PostCounters`).
+  - `CommentPlaced` goes to a queued listener after commit, which emails the post's author through an Identity
+    `UserDirectory` contract; no email for your own post or a deleted comment.
+  - Verified end to end: the comment answered in 65 ms and Mailpit received the email from the worker.
+- Profile: counts in one index-only query, plus paginated lists of posts, liked posts (by like time) and comments;
+  404 for unknown users.
+- 229 tests green; ADR-0011 and ADR-0012.

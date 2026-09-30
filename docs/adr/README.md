@@ -20,3 +20,5 @@ significant ones get an ADR here.
 | [0008](0008-media-uploads-thumbnails-and-storage.md) | Media: uploads, thumbnails, failures and storage | Accepted, amended by 0010 | D5.1–D5.5 |
 | [0009](0009-likes-and-denormalised-counters.md) | Likes and denormalised counters | Accepted | D7.1, D7.2 |
 | [0010](0010-timeline-search-and-polling.md) | Timeline pagination, fuzzy search and polling | Accepted | D6.1–D6.3 |
+| [0011](0011-comments-and-queued-notifications.md) | Comments and queued email notifications | Accepted | D8.1, D8.2 |
+| [0012](0012-public-profile.md) | Public profile: header plus paginated lists | Accepted | D9.1 |
