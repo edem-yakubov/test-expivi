@@ -16,6 +16,7 @@ Maintained according to the rule in [`CLAUDE.md`](CLAUDE.md) / [`AGENTS.md`](AGE
 | 6 | 2026-09-30 | Accept the Step 3 recommendations (Sanctum tokens, email + username) |
 | 7 | 2026-09-30 | Accept the Step 4 recommendations and contract-tested OpenAPI docs |
 | 8 | 2026-09-30 | Accept the Step 5 recommendations (pictures, thumbnails, storage) |
+| 9 | 2026-09-30 | Accept likes + timeline decisions and doing likes first |
 
 ---
 
@@ -226,3 +227,28 @@ ok
 - Verified the real async path through the Redis worker, and the S3 switch against RustFS (config only, files
   and thumbnails in the bucket, public URLs work).
 - 170 tests green; ADR-0008.
+
+---
+
+## #9 — 2026-09-30 — Accept likes + timeline decisions and doing likes first
+
+**Agent:** Claude Code (Claude Opus 5.5), in reply to D7.1, D7.2, D6.1–D6.3 and the proposal to build likes before
+the timeline
+
+**Prompt:**
+
+```text
+ok
+```
+
+**Outcome:**
+
+- Accepted D7.1, D7.2 and D6.1–D6.3, and built likes before the timeline.
+- Likes: idempotent `PUT`/`DELETE`, a unique index with `ON CONFLICT DO NOTHING` (20 parallel requests gave one
+  row and a count of 1), and atomic counters via a Post contract with a reconcile command.
+- Timeline: keyset pagination (3 queries per page), `pg_trgm` fuzzy search on one GIN index (confirmed with
+  `EXPLAIN`), and polling with a zero-query cache fast path plus a 2-second overlap window against commit-order
+  races.
+- Picture uploads moved before the publish transaction to keep ids in commit order (amends ADR-0008).
+- The contract tests caught two response-shape bugs along the way (a double-wrapped list), both fixed.
+- 202 tests green; ADR-0009 and ADR-0010.

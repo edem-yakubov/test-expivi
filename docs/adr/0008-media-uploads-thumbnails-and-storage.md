@@ -1,6 +1,7 @@
 # 0008 — Media: uploads, thumbnails, failures and storage
 
-- **Status:** Accepted
+- **Status:** Accepted; amended by [ADR-0010](0010-timeline-search-and-polling.md): picture files are now stored
+  before the post's transaction and belong to the uploading user
 - **Date:** 2026-09-30
 - **Decision IDs:** D5.1–D5.5 (see [plan](../PLAN.md#9-decision-log)); follows ADR-0006 for deletion
 

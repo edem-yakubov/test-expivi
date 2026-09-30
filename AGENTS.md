@@ -101,6 +101,9 @@ Dependency rules. No tool enforces them (Deptrac was rejected in D1.4), so check
   after commit (`removeAllOf()` / `remove()`).
 - **API docs:** every endpoint, response field and error must be in `docs/openapi.yaml`. Feature tests validate
   every API response against it and fail on anything undocumented; update the spec together with the code.
+- **Read models:** list endpoints build views with one query plus batch lookups (images through
+  `ImageLibrary::views()`), never per-row queries. Page responses (`data` + `meta`) are returned as
+  `response()->json($page->toArray())`, since a Data response would wrap the nested list in another `data`.
 - **Conditional validation:** a Data property with a conditional rule (`RequiredIf`, `RequiredWith`, …) must not
   have a default value. laravel-data skips every rule of an absent property that has a default.
 - **Responses:** return Laravel Data views from controllers. JSON is snake_case and wrapped in `data` (global

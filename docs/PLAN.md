@@ -16,8 +16,8 @@
 | 3 | Identity: registration, login, current user | ✅ |
 | 4 | Posts: types, create/show/delete, authorization & errors | ✅ |
 | 5 | Media: picture posts, avatars, async thumbnails, storage | ✅ |
-| 6 | Timeline: pagination, fuzzy search, polling | ⬜ |
-| 7 | Likes: idempotent like/unlike under concurrency | ⬜ |
+| 7 | Likes: idempotent like/unlike under concurrency (done before 6, prompt #9) | ✅ |
+| 6 | Timeline: pagination, fuzzy search, polling (needs like counts) | ✅ |
 | 8 | Comments: CRUD + queued email to the post owner | ⬜ |
 | 9 | Public profile: posts, liked posts, comments | ⬜ |
 | 10 | Bonus: bulk delete with storage consistency | ⬜ |
@@ -273,18 +273,24 @@ Spatie internals (image resizing itself).
 - [x] ADR-0008
 - Done: 170 tests; Pint, Larastan level 8 and CI green
 
-### Step 6 — Timeline ⬜
+### Step 7 — Likes ✅ (done before Step 6)
 
-- Paginated timeline (**D6.1**) with author, likes/comments counts, viewer flags, media, no N+1
-- Fuzzy search via `PostSearch` port (**D6.2**), with an explicit list of limits in the ADR
-- Polling endpoint (**D6.3**) with a cheap "nothing new" path
-- ADRs: search, polling
+- [x] `PUT` / `DELETE /posts/{id}/like`, idempotent, answering `{post_id, liked, likes_count}` (**D7.1**)
+- [x] Once per user: `UNIQUE (post_id, user_id)` + `INSERT … ON CONFLICT DO NOTHING`, verified with 20 parallel
+  requests (one row, count 1)
+- [x] `posts.likes_count` changed atomically with the row, via the Post module's `PostLikeCounter` contract;
+  `posts:reconcile-counters` as a safety net (**D7.2**)
+- [x] `likes_count` and `viewer.has_liked` on every post; ADR-0009
 
-### Step 7 — Likes ⬜
+### Step 6 — Timeline ✅
 
-- `PUT` / `DELETE /posts/{id}/like`, idempotent (**D7.1**)
-- Concurrency: `UNIQUE (post_id, user_id)` + `INSERT … ON CONFLICT DO NOTHING`; counter strategy (**D7.2**)
-- Tests: double like = one row, count stays correct, unlike when not liked is a no-op
+- [x] `GET /posts`: keyset pagination on the UUID v7 id, opaque cursor, 1–50 per page (**D6.1**); three queries per
+  page (guarded by a test)
+- [x] Search: `ILIKE` substring + `pg_trgm` word similarity on one GIN index, time order kept (**D6.2**)
+- [x] `GET /posts/poll?after=`: cached "last published" fast path with zero queries, 2 s overlap window, max 50 with
+  `has_more`, throttled (**D6.3**); picture uploads moved before the publish transaction (amends ADR-0008)
+- [x] ADR-0010
+- Done: 202 tests; Pint, Larastan level 8 and CI green
 
 ### Step 8 — Comments ⬜
 
@@ -358,11 +364,11 @@ Accepted architectural decisions get an ADR in [`docs/adr/`](adr/).
 
 | ID | Decision | Options | Recommendation | Status |
 |----|----------|---------|----------------|--------|
-| D6.1 | Timeline pagination | cursor (keyset on UUIDv7 `id DESC`) · offset/page numbers | cursor: O(1) per page, no duplicates or skips when new posts arrive while scrolling | Proposed |
-| D6.2 | Fuzzy search | PostgreSQL `pg_trgm` (GIN, `ILIKE` + `word_similarity`) behind a `PostSearch` port · Scout + Meilisearch · MySQL FULLTEXT | `pg_trgm`: no extra infrastructure, index-backed, typo-tolerant; results in recency order to keep cursor paging; Meilisearch is one adapter away | Proposed |
-| D6.3 | Polling | stateless `?after=<newest id the client has>` + cached "latest post id" fast path · server-side "last seen" per user · ETag/304 | stateless cursor + cache fast path (no DB hit when nothing is new); document the commit-order race and its mitigation | Proposed |
-| D7.1 | Like semantics | `PUT`/`DELETE /posts/{id}/like` idempotent · `POST` toggle | idempotent PUT/DELETE; unique constraint + `ON CONFLICT DO NOTHING` | Proposed |
-| D7.2 | Like/comment counts | denormalised counters updated atomically in the same transaction · `COUNT` subqueries per page | counters, changed only when a row was actually inserted/deleted; reconcile command | Proposed |
+| D6.1 | Timeline pagination | cursor (keyset on UUIDv7 `id DESC`) · offset/page numbers | cursor: O(1) per page, no duplicates or skips when new posts arrive while scrolling | **Accepted** (prompt #9) |
+| D6.2 | Fuzzy search | PostgreSQL `pg_trgm` (GIN, `ILIKE` + `word_similarity`) behind a `PostSearch` port · Scout + Meilisearch · MySQL FULLTEXT | `pg_trgm`: no extra infrastructure, index-backed, typo-tolerant; results in recency order to keep cursor paging; Meilisearch is one adapter away | **Accepted** (prompt #9) |
+| D6.3 | Polling | stateless `?after=<newest id the client has>` + cached "latest post id" fast path · server-side "last seen" per user · ETag/304 | stateless cursor + cache fast path (no DB hit when nothing is new); document the commit-order race and its mitigation | **Accepted** (prompt #9) |
+| D7.1 | Like semantics | `PUT`/`DELETE /posts/{id}/like` idempotent · `POST` toggle | idempotent PUT/DELETE; unique constraint + `ON CONFLICT DO NOTHING` | **Accepted** (prompt #9) |
+| D7.2 | Like/comment counts | denormalised counters updated atomically in the same transaction · `COUNT` subqueries per page | counters, changed only when a row was actually inserted/deleted; reconcile command | **Accepted** (prompt #9) |
 | D8.1 | Comment notification | domain event → queued mail notification after commit; skip self-comments | as stated | Proposed |
 | D8.2 | Comment rules | 1–500 chars; list oldest → newest, cursor-paginated | as stated | Proposed |
 | D9.1 | Profile shape | header + separate paginated lists · one aggregated response | separate lists: each is unbounded and needs its own pagination | Proposed |
