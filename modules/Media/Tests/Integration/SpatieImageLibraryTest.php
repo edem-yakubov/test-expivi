@@ -16,7 +16,7 @@ use Modules\Media\Infrastructure\Persistence\ImageModel;
 use Modules\Media\Infrastructure\Persistence\MediaModel;
 use Modules\Media\Infrastructure\Queue\PerformImageConversionsJob;
 use Modules\Shared\Application\Port\TransactionManager;
-use Modules\Shared\Domain\Model\PostId;
+use Modules\Shared\Domain\Model\UserId;
 use RuntimeException;
 use Spatie\MediaLibrary\Conversions\FileManipulator;
 use Tests\TestCase;
@@ -41,7 +41,7 @@ final class SpatieImageLibraryTest extends TestCase
 
         $stored = $this->app->make(TransactionManager::class)->run(fn () => $this->images->store(
             UploadedFile::fake()->image('holiday.jpg', 1200, 800),
-            ImageOwner::post(PostId::generate()),
+            ImageOwner::user(UserId::generate()),
             ImagePurpose::PostPicture,
         ));
 
@@ -64,7 +64,7 @@ final class SpatieImageLibraryTest extends TestCase
         // The sync queue runs the conversion job right after the commit
         $stored = $this->app->make(TransactionManager::class)->run(fn () => $this->images->store(
             UploadedFile::fake()->image('holiday.png', 2000, 1000),
-            ImageOwner::post(PostId::generate()),
+            ImageOwner::user(UserId::generate()),
             ImagePurpose::PostPicture,
         ));
 
@@ -84,7 +84,7 @@ final class SpatieImageLibraryTest extends TestCase
     {
         $stored = $this->app->make(TransactionManager::class)->run(fn () => $this->images->store(
             UploadedFile::fake()->image('me.jpg', 900, 600),
-            ImageOwner::post(PostId::generate()),
+            ImageOwner::user(UserId::generate()),
             ImagePurpose::Avatar,
         ));
 
@@ -98,7 +98,7 @@ final class SpatieImageLibraryTest extends TestCase
         $queue = Queue::fake();
         $stored = $this->app->make(TransactionManager::class)->run(fn () => $this->images->store(
             UploadedFile::fake()->image('broken.jpg', 800, 600),
-            ImageOwner::post(PostId::generate()),
+            ImageOwner::user(UserId::generate()),
             ImagePurpose::PostPicture,
         ));
 
@@ -127,7 +127,7 @@ final class SpatieImageLibraryTest extends TestCase
         $queue = Queue::fake();
         $stored = $this->app->make(TransactionManager::class)->run(fn () => $this->images->store(
             UploadedFile::fake()->image('ok.jpg', 800, 600),
-            ImageOwner::post(PostId::generate()),
+            ImageOwner::user(UserId::generate()),
             ImagePurpose::PostPicture,
         ));
 
@@ -140,7 +140,7 @@ final class SpatieImageLibraryTest extends TestCase
 
     public function test_removal_deletes_files_and_rows_only_after_the_transaction_commits(): void
     {
-        $owner = ImageOwner::post(PostId::generate());
+        $owner = ImageOwner::user(UserId::generate());
         $stored = $this->app->make(TransactionManager::class)->run(fn () => $this->images->store(
             UploadedFile::fake()->image('bye.jpg', 800, 600),
             $owner,
@@ -163,7 +163,7 @@ final class SpatieImageLibraryTest extends TestCase
     public function test_a_rolled_back_removal_keeps_everything(): void
     {
         // Real sync queue (not Queue::fake, which ignores afterCommit): the job would run right after a commit
-        $owner = ImageOwner::post(PostId::generate());
+        $owner = ImageOwner::user(UserId::generate());
         $this->app->make(TransactionManager::class)->run(fn () => $this->images->store(
             UploadedFile::fake()->image('stay.jpg', 800, 600),
             $owner,

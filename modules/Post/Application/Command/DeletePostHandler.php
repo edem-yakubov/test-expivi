@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Modules\Post\Application\Command;
 
 use Modules\Media\Application\Contract\ImageLibrary;
-use Modules\Media\Application\Contract\ImageOwner;
 use Modules\Post\Domain\Exception\NotPostAuthor;
 use Modules\Post\Domain\Exception\PostNotFound;
 use Modules\Post\Domain\Model\PictureContent;
@@ -43,7 +42,7 @@ final readonly class DeletePostHandler
             $this->events->publish(...$post->releaseEvents());
 
             if ($post->content instanceof PictureContent) {
-                $this->images->removeAllOf(ImageOwner::post($post->id));
+                $this->images->remove($post->content->image);
             }
         });
     }

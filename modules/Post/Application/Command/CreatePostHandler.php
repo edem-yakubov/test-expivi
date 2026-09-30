@@ -25,6 +25,7 @@ use Modules\Shared\Application\Port\EventBus;
 use Modules\Shared\Application\Port\TransactionManager;
 use Modules\Shared\Domain\Model\PostId;
 use Modules\Shared\Domain\Model\UserId;
+use Throwable;
 
 final readonly class CreatePostHandler
 {
@@ -38,26 +39,36 @@ final readonly class CreatePostHandler
     ) {}
 
     /**
-     * For picture posts the image is stored inside the transaction; its thumbnails are queued once it commits.
+     * A picture is uploaded before the post's transaction opens, and the post id is generated just before the
+     * insert: publishing stays a millisecond transaction, so ids (UUID v7, time-ordered) follow commit order closely,
+     * which the polling endpoint relies on. If publishing then fails, the uploaded image is removed again.
      *
      * @throws InvalidPostText|InvalidVideoUrl|InvalidPicture
      */
     public function handle(CreatePost $command, UserId $author): PostId
     {
-        $postId = PostId::generate();
         $text = $command->text === null ? null : PostText::fromString($command->text);
+        $content = $this->contentOf($command, $author, $text);
 
-        return $this->transactions->run(function () use ($command, $author, $postId, $text): PostId {
-            $post = Post::publish($postId, $author, $this->contentOf($command, $postId, $text), $this->clock->now());
+        try {
+            return $this->transactions->run(function () use ($author, $content): PostId {
+                $post = Post::publish(PostId::generate(), $author, $content, $this->clock->now());
 
-            $this->posts->save($post);
-            $this->events->publish(...$post->releaseEvents());
+                $this->posts->save($post);
+                $this->events->publish(...$post->releaseEvents());
 
-            return $post->id;
-        });
+                return $post->id;
+            });
+        } catch (Throwable $exception) {
+            if ($content instanceof PictureContent) {
+                $this->images->remove($content->image);
+            }
+
+            throw $exception;
+        }
     }
 
-    private function contentOf(CreatePost $command, PostId $postId, ?PostText $text): PostContent
+    private function contentOf(CreatePost $command, UserId $author, ?PostText $text): PostContent
     {
         return match (PostType::from($command->type)) {
             PostType::Text => new TextContent($text ?? throw InvalidPostText::missing()),
@@ -68,7 +79,7 @@ final readonly class CreatePostHandler
             PostType::Picture => new PictureContent(
                 $this->images->store(
                     $command->image ?? throw InvalidPicture::missing(),
-                    ImageOwner::post($postId),
+                    ImageOwner::user($author),
                     ImagePurpose::PostPicture,
                 )->id,
                 $text,
