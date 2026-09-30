@@ -11,12 +11,12 @@ use Illuminate\Database\Query\JoinClause;
 use Modules\Media\Application\Contract\ImageLibrary;
 use Modules\Media\Application\Contract\ImageView;
 use Modules\Post\Application\Data\AuthorView;
-use Modules\Post\Application\Data\PageMeta;
 use Modules\Post\Application\Data\PostPage;
 use Modules\Post\Application\Data\PostView;
 use Modules\Post\Application\Data\VideoView;
 use Modules\Post\Application\Data\ViewerFlags;
 use Modules\Post\Application\Query\PostReadModel;
+use Modules\Shared\Application\Data\PageMeta;
 use Modules\Shared\Domain\Model\ImageId;
 use Modules\Shared\Domain\Model\PostId;
 use Modules\Shared\Domain\Model\UserId;
@@ -154,6 +154,7 @@ final readonly class DatabasePostReadModel implements PostReadModel
                 'posts.type',
                 'posts.text',
                 'posts.likes_count',
+                'posts.comments_count',
                 'posts.created_at',
                 'posts.author_id',
                 'authors.name as author_name',
@@ -184,6 +185,7 @@ final readonly class DatabasePostReadModel implements PostReadModel
             video: $row->video_url === null ? null : new VideoView($row->video_url, $row->video_provider),
             picture: $row->picture_image_id === null ? null : ($images[$row->picture_image_id] ?? null),
             likesCount: (int) $row->likes_count,
+            commentsCount: (int) $row->comments_count,
             createdAt: CarbonImmutable::parse($row->created_at),
             viewer: new ViewerFlags(canDelete: $row->author_id === $viewer->value, hasLiked: $row->viewer_like_id !== null),
         );

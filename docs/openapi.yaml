@@ -31,6 +31,8 @@ tags:
     description: Text, picture and video posts
   - name: Likes
     description: Liking posts
+  - name: Comments
+    description: Comments on posts
 
 security:
   - bearerAuth: []
@@ -389,6 +391,114 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/v1/posts/{post}/comments:
+    parameters:
+      - $ref: '#/components/parameters/PostId'
+    get:
+      tags: [Comments]
+      operationId: listPostComments
+      summary: A post's comments
+      description: Oldest first (conversation order), cursor-paginated like the timeline.
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of comments.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommentPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+    post:
+      tags: [Comments]
+      operationId: placeComment
+      summary: Comment on a post
+      description: |
+        Everyone can see comments. The post's author gets an email about it; it is sent in the background, so this
+        request doesn't wait for it (and there's no email when you comment on your own post).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+      responses:
+        '201':
+          description: Comment placed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommentResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          description: Missing, blank or too long text (`/problems/validation-failed`, `/problems/invalid-comment-text`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
+  /api/v1/comments/{comment}:
+    parameters:
+      - name: comment
+        in: path
+        required: true
+        description: Comment id (UUID). Anything else is a 404.
+        schema:
+          type: string
+          format: uuid
+    delete:
+      tags: [Comments]
+      operationId: deleteComment
+      summary: Delete own comment
+      description: Only the author can delete a comment (`/problems/not-comment-author` otherwise).
+      responses:
+        '204':
+          description: Deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/users/{user}/comments:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    get:
+      tags: [Users]
+      operationId: listUserComments
+      summary: A user's comments
+      description: Comments the user placed on any post, newest first, cursor-paginated. Each carries its `post_id`.
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of comments.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommentPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+
 components:
   securitySchemes:
     bearerAuth:
@@ -405,6 +515,20 @@ components:
       schema:
         type: string
         format: uuid
+    Cursor:
+      name: cursor
+      in: query
+      description: Opaque; from `meta.next_cursor` of the previous page.
+      schema:
+        type: string
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 20
     PostId:
       name: post
       in: path
@@ -439,6 +563,12 @@ components:
             detail: Only the author can delete this post.
     NotFound:
       description: The resource doesn't exist (a domain type such as `/problems/user-not-found`, or `about:blank`).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    ValidationFailed:
+      description: Invalid input (`/problems/validation-failed`, messages per field under `errors`).
       content:
         application/problem+json:
           schema:
@@ -743,7 +873,7 @@ components:
 
     Post:
       type: object
-      required: [id, type, text, author, video, picture, likes_count, created_at, viewer]
+      required: [id, type, text, author, video, picture, likes_count, comments_count, created_at, viewer]
       additionalProperties: false
       properties:
         id:
@@ -769,6 +899,9 @@ components:
           nullable: true
           description: Present on picture posts only.
         likes_count:
+          type: integer
+          minimum: 0
+        comments_count:
           type: integer
           minimum: 0
         created_at:
@@ -850,3 +983,62 @@ components:
             has_more:
               type: boolean
               description: More new posts than one poll returns; reload the timeline.
+
+    Comment:
+      type: object
+      required: [id, post_id, text, author, created_at, viewer]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        post_id:
+          type: string
+          format: uuid
+        text:
+          type: string
+        author:
+          $ref: '#/components/schemas/Author'
+        created_at:
+          type: string
+          format: date-time
+        viewer:
+          type: object
+          required: [can_delete]
+          additionalProperties: false
+          properties:
+            can_delete:
+              type: boolean
+              description: True when the viewer wrote the comment.
+
+    CommentResponse:
+      type: object
+      required: [data]
+      additionalProperties: false
+      properties:
+        data:
+          $ref: '#/components/schemas/Comment'
+
+    CommentPage:
+      type: object
+      required: [data, meta]
+      additionalProperties: false
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Comment'
+        meta:
+          $ref: '#/components/schemas/PageMeta'
+
+    PageMeta:
+      type: object
+      required: [next_cursor, per_page]
+      additionalProperties: false
+      properties:
+        next_cursor:
+          type: string
+          nullable: true
+          description: Cursor of the next page; null on the last page.
+        per_page:
+          type: integer

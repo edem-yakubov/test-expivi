@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Post\Application\Data;
 
+use Modules\Shared\Application\Data\PageMeta;
 use Spatie\LaravelData\Data;
 
 /**

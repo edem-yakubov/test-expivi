@@ -21,6 +21,7 @@ final class PostView extends Data
         public ?VideoView $video,
         public ?ImageView $picture,
         public int $likesCount,
+        public int $commentsCount,
         public DateTimeImmutable $createdAt,
         public ViewerFlags $viewer,
     ) {}

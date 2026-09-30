@@ -1,6 +1,7 @@
 <?php
 
 use App\Providers\AppServiceProvider;
+use Modules\Comment\Infrastructure\Provider\CommentServiceProvider;
 use Modules\Identity\Infrastructure\Provider\IdentityServiceProvider;
 use Modules\Like\Infrastructure\Provider\LikeServiceProvider;
 use Modules\Media\Infrastructure\Provider\MediaServiceProvider;
@@ -16,4 +17,5 @@ return [
     IdentityServiceProvider::class,
     PostServiceProvider::class,
     LikeServiceProvider::class,
+    CommentServiceProvider::class,
 ];

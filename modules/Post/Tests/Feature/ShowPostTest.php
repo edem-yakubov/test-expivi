@@ -31,6 +31,7 @@ final class ShowPostTest extends TestCase
                 'video' => ['url' => 'https://vimeo.com/76979871', 'provider' => 'vimeo'],
                 'picture' => null,
                 'likes_count' => 0,
+                'comments_count' => 0,
                 'created_at' => $post->created_at->toAtomString(),
                 'viewer' => ['can_delete' => false, 'has_liked' => false],
             ]]);
