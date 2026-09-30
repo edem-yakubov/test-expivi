@@ -7,6 +7,10 @@ parameters:
     databaseMigrationsPath:
         - database/migrations
         - modules/*/Infrastructure/Persistence/Migrations
+    # Module config files are merged into the app config (ModuleServiceProvider), so env() is allowed there
+    configDirectories:
+        - config
+        - modules/*/Infrastructure/Config
     paths:
         - app
         - modules

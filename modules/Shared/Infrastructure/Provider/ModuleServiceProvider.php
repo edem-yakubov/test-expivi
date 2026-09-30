@@ -11,11 +11,19 @@ use ReflectionClass;
 
 /**
  * Base provider every module extends (from modules/<Module>/Infrastructure/Provider/). Port-to-adapter bindings
- * go in the $bindings property; boot() picks up the module's migrations and its API routes, which are served under
- * /api/v1 with the "api" middleware group.
+ * go in the $bindings property. register() merges the module's config files (Infrastructure/Config/<key>.php
+ * becomes config('<key>')); boot() picks up its migrations and its API routes, which are served under /api/v1
+ * with the "api" middleware group.
  */
 abstract class ModuleServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        foreach (glob($this->modulePath('Infrastructure/Config/*.php')) ?: [] as $configFile) {
+            $this->mergeConfigFrom($configFile, basename($configFile, '.php'));
+        }
+    }
+
     public function boot(): void
     {
         $this->loadModuleMigrations();
