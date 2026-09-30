@@ -55,18 +55,21 @@ Instructions for every AI agent working in this repository (Claude Code, Junie, 
 
 ## Architecture rules (modular DDD, hexagonal per module)
 
-Business code lives in modules under `src/` (final root and namespace: decision D2.1). Each module has the same
-four parts:
+Business code lives in modules under `modules/`, namespace `Modules\<Module>\…` (D2.1), e.g.
+`Modules\Post\Domain\Model\Post`. `modules/Shared` is the shared kernel. Each module has the same four parts:
 
 - **`Domain/`** (`Model/`, `Event/`, `Repository/`, `Exception/`): pure PHP. **No Laravel, no Eloquent, no
   facades, no helpers.** Aggregates enforce their own invariants (e.g. only the author can delete a post) and
   record domain events.
-- **`Application/`**: use cases (command/query handlers), Laravel Data DTOs, and ports (interfaces) for everything
-  outside the module. Depends only on its Domain and the Shared kernel.
-- **`Infrastructure/`**: adapters, i.e. HTTP controllers and routes, Eloquent models and repository
-  implementations, queue jobs, mail, storage, search, and the module's service provider that binds ports to
-  adapters.
-- **`Tests/`**: `Unit/` (no framework boot), `Integration/` (adapters against a real DB), `Feature/` (HTTP).
+- **`Application/`**: use cases (command/query handlers), Laravel Data DTOs (validated input and output views,
+  D2.3), and ports (interfaces) for everything outside the module. Depends only on its Domain, the Shared kernel
+  and `spatie/laravel-data`.
+- **`Infrastructure/`**: adapters, i.e. HTTP controllers and `Http/routes.php` (D2.2), Eloquent models, mappers and
+  repository implementations, `Persistence/Migrations/` (D2.5), queue jobs, mail, storage, search, and the
+  module's `Provider/` that binds ports to adapters. Eloquent models are persistence models only; repositories map
+  them to and from pure domain objects (D2.4).
+- **`Tests/`**: `Unit/` (no framework boot), `Integration/` (adapters against a real DB), `Feature/` (HTTP)
+  (D2.6). The top-level `tests/` holds only shared base classes.
 
 Dependency rules. No tool enforces them (Deptrac was rejected in D1.4), so check every change against them:
 
@@ -79,7 +82,9 @@ Dependency rules. No tool enforces them (Deptrac was rejected in D1.4), so check
 
 ## Overrides of the Boost guidelines below
 
-- **Folders:** the new base folder `src/` for modules and the `docs/` folder are approved.
+- **Folders:** the base folders `modules/` (business modules) and `docs/` are approved.
+- **Errors:** API errors are RFC 9457 `application/problem+json` (D2.7), rendered centrally from the domain
+  exception hierarchy in `Modules\Shared`. Throw domain exceptions; never build error JSON in controllers.
 - **Dependencies:** the packages named in this file and in `docs/PLAN.md` Step 1 are approved. Anything else still
   needs the user's approval.
 - **Documentation:** `README.md`, `PROMPTS.md`, `docs/PLAN.md`, `docs/adr/*` and the OpenAPI spec were explicitly

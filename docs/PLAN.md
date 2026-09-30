@@ -12,7 +12,7 @@
 |------|-------|--------|
 | 0 | Repository bootstrap & AI trail | ✅ |
 | 1 | Tooling & local infrastructure (Sail, PHPUnit, packages, QA) | ✅ |
-| 2 | Architecture skeleton & Shared Kernel | ⏳ |
+| 2 | Architecture skeleton & Shared Kernel | 🔄 |
 | 3 | Identity: registration, login, current user | ⬜ |
 | 4 | Posts: types, create/show/delete, authorization & errors | ⬜ |
 | 5 | Media: picture posts, avatars, async thumbnails, storage | ⬜ |
@@ -46,7 +46,7 @@ every significant choice must be explainable in the review call.
 | Identifiers | UUID v7 for every primary key |
 | VCS / hosting | Git + GitHub (the brief requires a private repo with real history) |
 
-## 3. Target architecture (proposal, finalised in Step 2)
+## 3. Target architecture (accepted in Step 2, see ADR-0001)
 
 ### 3.1 Modules (bounded contexts)
 
@@ -62,7 +62,7 @@ every significant choice must be explainable in the review call.
 ### 3.2 Layout of one module
 
 ```
-src/Post/
+modules/Post/                     # namespace Modules\Post
 ├── Domain/                       # pure PHP: no Laravel, no Eloquent, no facades
 │   ├── Model/                    # aggregates, entities, value objects (Post, PicturePost, PostText, VideoUrl…)
 │   ├── Event/                    # domain events (PostCreated, PostDeleted…)
@@ -71,11 +71,11 @@ src/Post/
 ├── Application/
 │   ├── Command/                  # write use cases: CreatePost + CreatePostHandler…
 │   ├── Query/                    # read use cases + read-model ports (TimelineQuery, PostSearch…)
-│   ├── Data/                     # Laravel Data DTOs (input + output views)
+│   ├── Data/                     # Laravel Data DTOs: validated input + output views (D2.3)
 │   └── Port/                     # outbound ports to other modules / services
 ├── Infrastructure/
 │   ├── Http/                     # driving adapters: controllers, routes.php
-│   ├── Persistence/              # Eloquent models, repository adapters, mappers, migrations, factories
+│   ├── Persistence/              # Eloquent models, repository adapters, mappers, Migrations/, factories
 │   ├── Search/                   # PostgreSQL trigram search adapter
 │   ├── Queue/                    # jobs, listeners
 │   └── Provider/                 # PostServiceProvider: binds ports → adapters, loads routes & migrations
@@ -86,7 +86,7 @@ src/Post/
 ```
 
 `app/` keeps only the Laravel bootstrap (providers list, exception rendering hook); all business code lives in
-modules under `src/`.
+modules under `modules/`.
 
 ### 3.3 Dependency rules
 
@@ -168,9 +168,9 @@ URLs), `type`, `text`, type-specific payload (picture: processing `status`, orig
 
 | Level | Location | What | Why |
 |-------|----------|------|-----|
-| Unit | `src/*/Tests/Unit` | value objects, aggregate invariants (text length, video URL, only-author-deletes, status transitions), command handlers with in-memory repositories | fast, no framework boot, documents the business rules |
-| Integration | `src/*/Tests/Integration` | Eloquent repositories and CTI mapping, trigram search, unique-like constraint, media adapter and conversion-status listeners | adapters are where persistence bugs hide; needs real PostgreSQL |
-| Feature | `src/*/Tests/Feature` | every endpoint: 401 / 422 / 403 / happy path, JSON shape checked against OpenAPI, side effects with `Queue` / `Notification` / `Storage` fakes, query-count guard on lists | the contract clients depend on |
+| Unit | `modules/*/Tests/Unit` | value objects, aggregate invariants (text length, video URL, only-author-deletes, status transitions), command handlers with in-memory repositories | fast, no framework boot, documents the business rules |
+| Integration | `modules/*/Tests/Integration` | Eloquent repositories and CTI mapping, trigram search, unique-like constraint, media adapter and conversion-status listeners | adapters are where persistence bugs hide; needs real PostgreSQL |
+| Feature | `modules/*/Tests/Feature` | every endpoint: 401 / 422 / 403 / happy path, JSON shape checked against OpenAPI, side effects with `Queue` / `Notification` / `Storage` fakes, query-count guard on lists | the contract clients depend on |
 
 Tests run against a dedicated PostgreSQL `testing` database (Sail creates it), not SQLite, because search,
 `uuid` columns and constraint behaviour are PostgreSQL-specific (accepted in D2.6). We don't test framework or
@@ -213,16 +213,21 @@ Spatie internals (image resizing itself).
 - Done when: `sail up -d`, `sail artisan migrate` and `sail composer ci` are green locally and on GitHub Actions
   (met: all green, first CI run passed)
 
-### Step 2 — Architecture skeleton & Shared Kernel ⏳
+### Step 2 — Architecture skeleton & Shared Kernel 🔄
 
-- Module layout, PSR-4 autoload, test autoload + `phpunit.xml` globs (**D2.1**, **D2.5**, **D2.6**)
-- Module service-provider convention (bind ports, load `routes.php` and migrations)
-- Shared Domain: `AggregateRoot` (records events), `DomainEvent`, `Identifier` (UUIDv7), `UserId`, `PostId`,
-  exception hierarchy (`NotFound`, `Forbidden`, `Conflict`, `InvariantViolation`), `Clock`
-- Shared Application: `TransactionManager`, `EventBus` (dispatch after commit), cursor-page DTO
-- Shared Infrastructure: Laravel adapters, problem+json renderer (**D2.7**), API v1 route group, base test cases
-- One sample test per level to prove the suites run
-- ADR-0001 (modular DDD + hexagonal), ADR-0002 (UUIDv7)
+- [ ] `modules/` layout, `Modules\` PSR-4 autoload (module tests excluded from the production classmap),
+  `phpunit.xml` suites globbing `modules/*/Tests/{Unit,Integration,Feature}`, Larastan over `modules/`
+  (**D2.1**, **D2.5**, **D2.6**)
+- [ ] `ModuleServiceProvider` base: binds ports to adapters, loads `Infrastructure/Http/routes.php` under
+  `/api/v1` and `Infrastructure/Persistence/Migrations`
+- [ ] Shared Domain: `AggregateRoot` (records events), `DomainEvent`, `Identifier` (UUIDv7), `UserId`, `PostId`,
+  exception hierarchy (`NotFound`, `AccessDenied`, `Conflict`, `InvariantViolation`) with domain error codes
+- [ ] Shared Application ports: `TransactionManager`, `EventBus` (dispatches after commit), `Clock` (the Domain
+  receives time as an argument and stays deterministic). The cursor-page DTO moves to Step 6 with **D6.1**
+- [ ] Shared Infrastructure: Laravel adapters for the ports, RFC 9457 problem+json rendering (**D2.7**)
+- [ ] Tests at every level: unit (domain building blocks), integration (transactions and after-commit events
+  on PostgreSQL), feature (problem+json over HTTP)
+- [ ] ADR-0001 (modular DDD + hexagonal), ADR-0002 (UUIDv7), ADR-0003 (problem details)
 
 ### Step 3 — Identity ⬜
 
@@ -309,13 +314,13 @@ Accepted architectural decisions get an ADR in [`docs/adr/`](adr/).
 
 | ID | Decision | Options | Recommendation | Status |
 |----|----------|---------|----------------|--------|
-| D2.1 | Module root & namespace | `src/` + product namespace (e.g. `Chirp\`) · `src/` + `Src\` · `modules/` + `Modules\` | `src/` with a short product namespace | Proposed |
-| D2.2 | Where HTTP adapters live | `Infrastructure/Http` · separate `Presentation` layer | `Infrastructure/Http` (driving adapters are infrastructure; matches the requested 4-part layout) | Proposed |
-| D2.3 | Laravel Data placement | **A:** Data objects are the Application DTOs (commands, queries, views) · **B:** Data objects only in HTTP adapters, mapped to plain Application commands | A: less mapping code; Domain stays framework-free; `Application → laravel-data` becomes an allowed dependency | Proposed |
-| D2.4 | Domain vs persistence model | pure domain entities + Eloquent models as persistence adapters with mappers · Eloquent models as entities | pure domain + mappers (that's what "full hexagonal" means), CQRS-lite reads | Proposed |
-| D2.5 | Migrations location | per module `Infrastructure/Persistence/Migrations` · global `database/migrations` | per module (cohesion); Laravel still orders them globally by timestamp | Proposed |
-| D2.6 | Tests location & DB | co-located `src/*/Tests/{Unit,Integration,Feature}` on PostgreSQL `testing` DB · top-level `tests/` · SQLite in-memory | co-located, PostgreSQL | DB **Accepted**: PostgreSQL `testing` DB (asked early because Step 1 configures it). Location: Proposed |
-| D2.7 | Error format | RFC 9457 problem+json · Laravel default `{message, errors}` | problem+json, validation errors kept under `errors` | Proposed |
+| D2.1 | Module root & namespace | `src/` + product namespace (e.g. `Chirp\`) · `src/` + `Src\` · `modules/` + `Modules\` | `src/` with a short product namespace | **Accepted (user's choice)**: `modules/` + `Modules\` |
+| D2.2 | Where HTTP adapters live | `Infrastructure/Http` · separate `Presentation` layer | `Infrastructure/Http` (driving adapters are infrastructure; matches the requested 4-part layout) | **Accepted** |
+| D2.3 | Laravel Data placement | **A:** Data objects are the Application DTOs (commands, queries, views) · **B:** Data objects only in HTTP adapters, mapped to plain Application commands | A: less mapping code; Domain stays framework-free; `Application → laravel-data` becomes an allowed dependency | **Accepted**: A |
+| D2.4 | Domain vs persistence model | pure domain entities + Eloquent models as persistence adapters with mappers · Eloquent models as entities | pure domain + mappers (that's what "full hexagonal" means), CQRS-lite reads | **Accepted** |
+| D2.5 | Migrations location | per module `Infrastructure/Persistence/Migrations` · global `database/migrations` | per module (cohesion); Laravel still orders them globally by timestamp | **Accepted** |
+| D2.6 | Tests location & DB | co-located `modules/*/Tests/{Unit,Integration,Feature}` on PostgreSQL `testing` DB · top-level `tests/` · SQLite in-memory | co-located, PostgreSQL | **Accepted**: co-located in each module, PostgreSQL `testing` DB (DB part asked early for Step 1) |
+| D2.7 | Error format | RFC 9457 problem+json · Laravel default `{message, errors}` | problem+json, validation errors kept under `errors` | **Accepted** |
 
 ### Steps 3–5 — identity, posts, media
 
