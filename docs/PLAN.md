@@ -10,8 +10,8 @@
 
 | Step | Title | Status |
 |------|-------|--------|
-| 0 | Repository bootstrap & AI trail | 🔄 (GitHub remote pending) |
-| 1 | Tooling & local infrastructure (Sail, PHPUnit, packages, QA) | ⏳ |
+| 0 | Repository bootstrap & AI trail | ✅ |
+| 1 | Tooling & local infrastructure (Sail, PHPUnit, packages, QA) | 🔄 |
 | 2 | Architecture skeleton & Shared Kernel | ⏳ |
 | 3 | Identity: registration, login, current user | ⬜ |
 | 4 | Posts: types, create/show/delete, authorization & errors | ⬜ |
@@ -88,7 +88,10 @@ src/Post/
 `app/` keeps only the Laravel bootstrap (providers list, exception rendering hook); all business code lives in
 modules under `src/`.
 
-### 3.3 Dependency rules (enforced by Deptrac in CI)
+### 3.3 Dependency rules
+
+Deptrac was not selected (D1.4), so no tool enforces these rules. They are written down in `AGENTS.md` and checked
+in code review for every change.
 
 - `Domain` depends only on `Shared\Domain` and small pure libraries (`ramsey/uuid`).
 - `Application` depends on its `Domain`, `Shared\Domain|Application`, and `spatie/laravel-data`.
@@ -168,41 +171,44 @@ URLs), `type`, `text`, type-specific payload (picture: processing `status`, orig
 | Unit | `src/*/Tests/Unit` | value objects, aggregate invariants (text length, video URL, only-author-deletes, status transitions), command handlers with in-memory repositories | fast, no framework boot, documents the business rules |
 | Integration | `src/*/Tests/Integration` | Eloquent repositories and CTI mapping, trigram search, unique-like constraint, media adapter and conversion-status listeners | adapters are where persistence bugs hide; needs real PostgreSQL |
 | Feature | `src/*/Tests/Feature` | every endpoint: 401 / 422 / 403 / happy path, JSON shape checked against OpenAPI, side effects with `Queue` / `Notification` / `Storage` fakes, query-count guard on lists | the contract clients depend on |
-| Architecture | Deptrac | layer and module boundaries | keeps the architecture from eroding over years |
 
 Tests run against a dedicated PostgreSQL `testing` database (Sail creates it), not SQLite, because search,
-`uuid` columns and constraint behaviour are PostgreSQL-specific. We don't test framework or Spatie internals
-(image resizing itself).
+`uuid` columns and constraint behaviour are PostgreSQL-specific (accepted in D2.6). We don't test framework or
+Spatie internals (image resizing itself).
 
 ## 7. Quality gates & tooling
 
-- `composer lint` (Pint), `composer analyse` (Larastan), `composer arch` (Deptrac), `composer test` (PHPUnit),
-  `composer ci` runs all four.
-- GitHub Actions runs `composer ci` with PostgreSQL + Redis service containers on every push and PR.
+- `composer lint` (Pint), `composer analyse` (Larastan, level 8), `composer test` (PHPUnit); `composer ci` runs
+  all three.
+- GitHub Actions runs the same gates with PostgreSQL + Redis service containers on every push to `main`.
 - Definition of Done for each step: tests green, all gates green, OpenAPI updated for new endpoints, ADR written
-  for accepted decisions, plan status and `PROMPTS.md` outcome updated, commits pushed.
+  for accepted decisions, plan status and `PROMPTS.md` outcome updated, commits pushed to `main`.
 
 ## 8. Implementation steps
 
-### Step 0 — Repository bootstrap & AI trail 🔄
+### Step 0 — Repository bootstrap & AI trail ✅
 
 - [x] `git init` (`main`), baseline commit of the untouched skeleton
 - [x] `AGENTS.md` project rules (outside the Boost-generated block), `CLAUDE.md` workflow, `PROMPTS.md`
 - [x] `docs/ASSIGNMENT.md`, this plan, ADR scaffold
-- [ ] Private GitHub repository + push (**D0.1**)
+- [x] Private GitHub repository [`edem-yakubov/test-expivi`](https://github.com/edem-yakubov/test-expivi), `main`
+  pushed (**D0.1**)
 
-### Step 1 — Tooling & local infrastructure ⏳
+### Step 1 — Tooling & local infrastructure 🔄
 
-- `composer.json`: `php ^8.4`; install Sail with the chosen services (**D1.1**, **D1.2**) and add a `queue` worker
-  service to `compose.yaml`
-- Replace Pest with PHPUnit: remove Pest packages and `tests/Pest.php`, convert the example tests, define
-  `Unit` / `Integration` / `Feature` suites in `phpunit.xml`
-- Install `laravel/sanctum` (`install:api`), `spatie/laravel-data`, `spatie/laravel-medialibrary`,
-  `league/flysystem-aws-s3-v3`; dev: `larastan/larastan`, `deptrac/deptrac`
-- Remove frontend scaffolding if API-only (**D1.3**)
-- Composer QA scripts + GitHub Actions workflow (**D1.4**)
-- Regenerate Boost guidelines (`boost.json`: `sail: true`; PHPUnit instead of Pest)
-- Done when: `sail up -d`, `sail artisan migrate`, `sail composer ci` all green
+- [ ] `composer.json`: `php ^8.4`
+- [ ] Sail with PostgreSQL, Redis, Mailpit, MinIO (**D1.1**, **D1.2**) plus a `queue` worker service in
+  `compose.yaml`; `APP_PORT=8000` because port 80 is taken on the dev machine
+- [ ] Replace Pest with PHPUnit: remove Pest packages and `tests/Pest.php`, convert the example tests, point
+  `phpunit.xml` at the PostgreSQL `testing` database (**D2.6**). The `Integration` suite and module globs follow
+  in Step 2
+- [ ] Install the fixed packages: `spatie/laravel-data`, `spatie/laravel-medialibrary`, plus
+  `league/flysystem-aws-s3-v3` (the brief needs S3 to be a config-only switch). Their config and migrations are
+  published in the steps that use them. Sanctum moved to Step 3, after the auth decision **D3.1**
+- [ ] Remove frontend scaffolding (**D1.3**)
+- [ ] Larastan level 8, composer QA scripts, GitHub Actions workflow (**D1.4**)
+- [ ] Regenerate Boost guidelines (`boost.json`: `sail: true`, PHPUnit instead of Pest, no Tailwind skill)
+- Done when: `sail up -d`, `sail artisan migrate` and `sail composer ci` are green locally and on GitHub Actions
 
 ### Step 2 — Architecture skeleton & Shared Kernel ⏳
 
@@ -212,12 +218,13 @@ Tests run against a dedicated PostgreSQL `testing` database (Sail creates it), n
   exception hierarchy (`NotFound`, `Forbidden`, `Conflict`, `InvariantViolation`), `Clock`
 - Shared Application: `TransactionManager`, `EventBus` (dispatch after commit), cursor-page DTO
 - Shared Infrastructure: Laravel adapters, problem+json renderer (**D2.7**), API v1 route group, base test cases
-- Deptrac layers and module rules; one sample test per level to prove the suites run
+- One sample test per level to prove the suites run
 - ADR-0001 (modular DDD + hexagonal), ADR-0002 (UUIDv7)
 
 ### Step 3 — Identity ⬜
 
 - `User` aggregate (`UserId`, `Email`, `Username`, `HashedPassword` port), `UserRepository`
+- Install the auth package chosen in **D3.1** (e.g. `php artisan install:api` for Sanctum)
 - Register / login / logout / `GET /me` / `GET /users/{id}` header; auth mechanism per **D3.1**
 - Sanctum token model on UUIDs, throttling on auth endpoints
 - Tests: unit (VOs, uniqueness via repository), feature (401, 422, duplicate email → 422, login failure, logout
@@ -288,12 +295,12 @@ Accepted architectural decisions get an ADR in [`docs/adr/`](adr/).
 
 | ID | Decision | Options | Recommendation | Status |
 |----|----------|---------|----------------|--------|
-| D0.1 | GitHub repository | private repo under `edem-yakubov`; name TBD | private, e.g. `expivi-twitter-api`, push `main` | Proposed |
-| D1.1 | Database | **PostgreSQL** · MySQL 8 | PostgreSQL: `pg_trgm` gives real fuzzy search with index support; native `uuid` type; partial and GIN indexes. MySQL FULLTEXT has no typo tolerance and stores UUIDs as `char(36)`/`binary(16)` | Proposed |
-| D1.2 | Sail services | pgsql, redis, mailpit, minio, + `queue` worker container | all: Redis for queue/cache, Mailpit to show the comment email, MinIO to prove the S3 switch is config-only | Proposed |
-| D1.3 | Frontend scaffolding | keep · remove Vite/Tailwind/npm | remove: API-only project, less noise | Proposed |
-| D1.4 | QA tooling | Pint + Larastan (level) + Deptrac + GitHub Actions | all of them, Larastan level 8 | Proposed |
-| D1.5 | Git workflow | commits on `main` · branch per step + PR + merge commit | branch per step, PR, **merge commit (no squash)**, Conventional Commits | Proposed |
+| D0.1 | GitHub repository | private repo under `edem-yakubov`; name TBD | private, e.g. `expivi-twitter-api`, push `main` | **Accepted**: private [`edem-yakubov/test-expivi`](https://github.com/edem-yakubov/test-expivi), remote `origin` (prompt #2) |
+| D1.1 | Database | **PostgreSQL** · MySQL 8 | PostgreSQL: `pg_trgm` gives real fuzzy search with index support; native `uuid` type; partial and GIN indexes. MySQL FULLTEXT has no typo tolerance and stores UUIDs as `char(36)`/`binary(16)` | **Accepted**: PostgreSQL |
+| D1.2 | Sail services | pgsql, redis, mailpit, minio, + `queue` worker container | all: Redis for queue/cache, Mailpit to show the comment email, MinIO to prove the S3 switch is config-only | **Accepted**: all four |
+| D1.3 | Frontend scaffolding | keep · remove Vite/Tailwind/npm | remove: API-only project, less noise | **Accepted**: remove |
+| D1.4 | QA tooling | Pint + Larastan (level) + Deptrac + GitHub Actions | all of them, Larastan level 8 | **Accepted**: Pint, Larastan level 8, GitHub Actions. **Deptrac rejected**: layer rules are enforced by review |
+| D1.5 | Git workflow | commits on `main` · branch per step + PR + merge commit | branch per step, PR, **merge commit (no squash)**, Conventional Commits | **Accepted (user's variant)**: commit and push straight to `main`, no PRs (prompt #3); Conventional Commits, never squash |
 
 ### Step 2 — architecture skeleton
 
@@ -301,10 +308,10 @@ Accepted architectural decisions get an ADR in [`docs/adr/`](adr/).
 |----|----------|---------|----------------|--------|
 | D2.1 | Module root & namespace | `src/` + product namespace (e.g. `Chirp\`) · `src/` + `Src\` · `modules/` + `Modules\` | `src/` with a short product namespace | Proposed |
 | D2.2 | Where HTTP adapters live | `Infrastructure/Http` · separate `Presentation` layer | `Infrastructure/Http` (driving adapters are infrastructure; matches the requested 4-part layout) | Proposed |
-| D2.3 | Laravel Data placement | **A:** Data objects are the Application DTOs (commands, queries, views) · **B:** Data objects only in HTTP adapters, mapped to plain Application commands | A: less mapping code; Domain stays framework-free; Deptrac allows `Application → laravel-data` | Proposed |
+| D2.3 | Laravel Data placement | **A:** Data objects are the Application DTOs (commands, queries, views) · **B:** Data objects only in HTTP adapters, mapped to plain Application commands | A: less mapping code; Domain stays framework-free; `Application → laravel-data` becomes an allowed dependency | Proposed |
 | D2.4 | Domain vs persistence model | pure domain entities + Eloquent models as persistence adapters with mappers · Eloquent models as entities | pure domain + mappers (that's what "full hexagonal" means), CQRS-lite reads | Proposed |
 | D2.5 | Migrations location | per module `Infrastructure/Persistence/Migrations` · global `database/migrations` | per module (cohesion); Laravel still orders them globally by timestamp | Proposed |
-| D2.6 | Tests location & DB | co-located `src/*/Tests/{Unit,Integration,Feature}` on PostgreSQL `testing` DB · top-level `tests/` · SQLite in-memory | co-located, PostgreSQL | Proposed |
+| D2.6 | Tests location & DB | co-located `src/*/Tests/{Unit,Integration,Feature}` on PostgreSQL `testing` DB · top-level `tests/` · SQLite in-memory | co-located, PostgreSQL | DB **Accepted**: PostgreSQL `testing` DB (asked early because Step 1 configures it). Location: Proposed |
 | D2.7 | Error format | RFC 9457 problem+json · Laravel default `{message, errors}` | problem+json, validation errors kept under `errors` | Proposed |
 
 ### Steps 3–5 — identity, posts, media
@@ -355,3 +362,4 @@ search · observability (Telescope/Pulse) · i18n.
 | DB and storage drift apart (storage isn't transactional) | delete files only after commit, queued with retries, orphan sweeper command |
 | Trigram search quality/performance at scale | threshold tuning, minimum query length, `PostSearch` port allows swapping to Meilisearch |
 | Full hexagonal adds mapping boilerplate | module templates/conventions established in Step 2; CQRS-lite reads avoid hydrating aggregates for lists |
+| No tool enforces layer boundaries (Deptrac rejected in D1.4) | rules written in `AGENTS.md`; every change is reviewed against them; Domain classes stay framework-free by convention |

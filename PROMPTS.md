@@ -9,6 +9,8 @@ Maintained according to the rule in [`CLAUDE.md`](CLAUDE.md) / [`AGENTS.md`](AGE
 | # | Date | Topic |
 |---|------|-------|
 | 1 | 2026-09-30 | Project bootstrap, agent/prompt docs, full implementation plan |
+| 2 | 2026-09-30 | Connect GitHub remote and push; Step 1 decisions |
+| 3 | 2026-09-30 | Git flow: no PRs, commit and push to `main` |
 
 ---
 
@@ -34,3 +36,34 @@ Maintained according to the rule in [`CLAUDE.md`](CLAUDE.md) / [`AGENTS.md`](AGE
 - Checked that the planned packages support Laravel 13 (laravel-data 4.23, medialibrary 11.23, Sanctum 4.3,
   Sail 1.68, Larastan 3.12, Deptrac 4.7).
 - Nothing installed yet: installing Sail and the other packages is Step 1 and waits on the decisions for that step.
+
+---
+
+## #2 — 2026-09-30 — Connect GitHub remote and push; Step 1 decisions
+
+**Agent:** Claude Code (Claude Opus 5.5), sent together with the `/workflow-authoring` skill invocation
+(multi-agent workflow mode switched on for substantive tasks)
+
+**Prompt:**
+
+```text
+git remote add origin https://github.com/edem-yakubov/test-expivi.git
+git branch -M main
+git push -u origin main
+```
+
+**Outcome:** _in progress_
+
+---
+
+## #3 — 2026-09-30 — Git flow: no PRs, commit and push to `main`
+
+**Agent:** Claude Code (Claude Opus 5.5), sent mid-turn while prompt #2 was being handled
+
+**Prompt:**
+
+```text
+about git flow: you dont need to create new PR for each step, just commit and push in main
+```
+
+**Outcome:** _in progress_

@@ -27,8 +27,9 @@ Instructions for every AI agent working in this repository (Claude Code, Junie, 
    *Proposed*.
 3. **Record decisions.** When a decision is accepted, mark it *Accepted* in the plan's decision log. For
    architecturally significant ones, write an ADR from `docs/adr/0000-template.md`.
-4. **Real history.** Small, meaningful commits using Conventional Commits (`feat(post): …`, `test(like): …`). Never
-   squash and never rewrite pushed history: reviewers want the real commit trail.
+4. **Real history, straight to `main`.** Small, meaningful commits using Conventional Commits (`feat(post): …`,
+   `test(like): …`), committed and pushed directly to `main` on `origin`. No feature branches or PRs (D1.5).
+   Never squash and never rewrite pushed history: reviewers want the real commit trail.
 5. **Done means verified.** A change is done when its tests and the QA gates pass (`composer ci` once Step 1 is in
    place) and the docs it touches (plan status, OpenAPI, README, ADRs) are updated.
 
@@ -41,9 +42,16 @@ Instructions for every AI agent working in this repository (Claude Code, Junie, 
 - **`spatie/laravel-data`** for every DTO and for input validation. **Never create `FormRequest` classes.**
 - **`spatie/laravel-medialibrary`** for files (custom UUID `Media` model).
 - **UUID v7** for every primary key. Identities are generated in the Domain layer, not by the database.
-- **GitHub** for hosting. The repository must stay private (brief requirement).
-- Database, auth mechanism and the other open choices: see the decision log in `docs/PLAN.md`. Don't assume
-  them until they are *Accepted*.
+- **GitHub** for hosting: private repo `edem-yakubov/test-expivi` (the brief requires private).
+- **PostgreSQL** is the database (D1.1). Tests run against the separate PostgreSQL `testing` database, never
+  SQLite (D2.6).
+- **Sail services** (D1.2): `pgsql`, `redis` (queues + cache), `mailpit` (mail preview), `minio` (S3-compatible
+  storage) and a `queue` worker container.
+- **API only** (D1.3): no Vite, Tailwind, npm or Blade pages.
+- **QA gates** (D1.4): Pint, Larastan level 8, PHPUnit, run locally via `composer ci` and on GitHub Actions for
+  every push. No Deptrac.
+- The auth mechanism and the other open choices: see the decision log in `docs/PLAN.md`. Don't assume them until
+  they are *Accepted*.
 
 ## Architecture rules (modular DDD, hexagonal per module)
 
@@ -60,7 +68,7 @@ four parts:
   adapters.
 - **`Tests/`**: `Unit/` (no framework boot), `Integration/` (adapters against a real DB), `Feature/` (HTTP).
 
-Dependency rules, enforced by Deptrac once Step 2 is in place:
+Dependency rules. No tool enforces them (Deptrac was rejected in D1.4), so check every change against them:
 
 - Domain → Shared Domain (+ `ramsey/uuid`) only. Application → own Domain + Shared. Infrastructure → anything.
 - A module never imports another module's Domain internals or Infrastructure. It uses the other module's

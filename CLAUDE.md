@@ -18,5 +18,5 @@ agents. They are imported here:
 - **Skills** in `.claude/skills/` (Boost-generated): activate `laravel-best-practices` for backend code and
   `testing-best-practices` for tests. Where they suggest `FormRequest`, Eloquent API Resources or Pest, the
   project rules in `AGENTS.md` win.
-- **Commits** end with the `Co-Authored-By` trailer from the session's attribution settings. Commit only when the
-  user asked for it or the step's workflow calls for it, and never push without the remote being agreed (D0.1).
+- **Commits** end with the `Co-Authored-By` trailer from the session's attribution settings. Commit and push each
+  logical change straight to `origin main` as it lands (D1.5). No branches or PRs, no force-push.
