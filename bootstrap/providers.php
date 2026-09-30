@@ -2,6 +2,7 @@
 
 use App\Providers\AppServiceProvider;
 use Modules\Identity\Infrastructure\Provider\IdentityServiceProvider;
+use Modules\Media\Infrastructure\Provider\MediaServiceProvider;
 use Modules\Post\Infrastructure\Provider\PostServiceProvider;
 use Modules\Shared\Infrastructure\Provider\SharedServiceProvider;
 
@@ -10,6 +11,7 @@ return [
 
     // Modules
     SharedServiceProvider::class,
+    MediaServiceProvider::class,
     IdentityServiceProvider::class,
     PostServiceProvider::class,
 ];
