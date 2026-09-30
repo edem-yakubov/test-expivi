@@ -23,6 +23,7 @@ use Modules\Identity\Infrastructure\Persistence\Factories\UserModelFactory;
  * @property string $email
  * @property string $password
  * @property string|null $bio
+ * @property string|null $avatar_image_id
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */

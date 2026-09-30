@@ -14,6 +14,7 @@ use Modules\Identity\Domain\Model\Email;
 use Modules\Identity\Domain\Model\HashedPassword;
 use Modules\Identity\Domain\Model\User;
 use Modules\Identity\Domain\Model\Username;
+use Modules\Shared\Domain\Model\ImageId;
 use Modules\Shared\Domain\Model\UserId;
 use PHPUnit\Framework\TestCase;
 
@@ -39,6 +40,19 @@ final class UserTest extends TestCase
         $user = User::reconstitute(UserId::generate(), ...$this->details(), registeredAt: new DateTimeImmutable);
 
         $this->assertSame([], $user->releaseEvents());
+    }
+
+    public function test_changing_the_avatar_hands_back_the_replaced_one(): void
+    {
+        $user = User::reconstitute(UserId::generate(), ...$this->details(), registeredAt: new DateTimeImmutable);
+        $first = ImageId::generate();
+        $second = ImageId::generate();
+
+        $this->assertNull($user->changeAvatar($first));
+        $this->assertSame($first, $user->changeAvatar($second));
+        $this->assertSame($second, $user->removeAvatar());
+        $this->assertNull($user->avatar());
+        $this->assertNull($user->removeAvatar());
     }
 
     public function test_display_name_must_not_be_blank_or_longer_than_fifty_characters(): void

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Identity\Application\Command;
 
 use Modules\Identity\Application\Data\AccessTokenView;
+use Modules\Identity\Application\Data\CurrentUserView;
 use Modules\Identity\Application\Port\AccessTokens;
 use Modules\Identity\Application\Port\PasswordHasher;
 use Modules\Identity\Domain\Exception\EmailAlreadyTaken;
@@ -62,7 +63,11 @@ final readonly class RegisterUserHandler
             $this->users->save($user);
             $this->events->publish(...$user->releaseEvents());
 
-            return AccessTokenView::for($user, $this->tokens->issue($user->id, $command->deviceName ?? self::DEFAULT_DEVICE_NAME));
+            // A new account has no avatar yet
+            return AccessTokenView::for(
+                CurrentUserView::fromUser($user, null),
+                $this->tokens->issue($user->id, $command->deviceName ?? self::DEFAULT_DEVICE_NAME),
+            );
         });
     }
 }

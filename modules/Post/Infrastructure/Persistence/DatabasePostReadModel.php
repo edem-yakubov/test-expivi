@@ -46,8 +46,10 @@ final readonly class DatabasePostReadModel implements PostReadModel
         $imageIds = [];
 
         foreach ($rows as $row) {
-            if ($row->picture_image_id !== null) {
-                $imageIds[] = ImageId::fromString($row->picture_image_id);
+            foreach ([$row->picture_image_id, $row->author_avatar_image_id] as $imageId) {
+                if ($imageId !== null) {
+                    $imageIds[] = ImageId::fromString($imageId);
+                }
             }
         }
 
@@ -70,6 +72,7 @@ final readonly class DatabasePostReadModel implements PostReadModel
                 'posts.author_id',
                 'authors.name as author_name',
                 'authors.username as author_username',
+                'authors.avatar_image_id as author_avatar_image_id',
                 'post_videos.url as video_url',
                 'post_videos.provider as video_provider',
                 'post_pictures.image_id as picture_image_id',
@@ -85,7 +88,12 @@ final readonly class DatabasePostReadModel implements PostReadModel
             id: $row->id,
             type: $row->type,
             text: $row->text,
-            author: new AuthorView($row->author_id, $row->author_name, $row->author_username),
+            author: new AuthorView(
+                $row->author_id,
+                $row->author_name,
+                $row->author_username,
+                $row->author_avatar_image_id === null ? null : ($images[$row->author_avatar_image_id] ?? null),
+            ),
             video: $row->video_url === null ? null : new VideoView($row->video_url, $row->video_provider),
             picture: $row->picture_image_id === null ? null : ($images[$row->picture_image_id] ?? null),
             createdAt: CarbonImmutable::parse($row->created_at),

@@ -27,6 +27,7 @@ final class UserProfileTest extends TestCase
                 'username' => $jane->username,
                 'email' => 'jane@example.com',
                 'bio' => $jane->bio,
+                'avatar' => null,
                 'created_at' => $jane->created_at->toAtomString(),
             ]]);
     }

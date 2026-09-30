@@ -30,7 +30,7 @@ final class CreatePostTest extends TestCase
             ->assertCreated()
             ->assertJsonPath('data.type', 'text')
             ->assertJsonPath('data.text', 'Hello, world!')
-            ->assertJsonPath('data.author', ['id' => $this->author->id, 'name' => $this->author->name, 'username' => $this->author->username])
+            ->assertJsonPath('data.author', ['id' => $this->author->id, 'name' => $this->author->name, 'username' => $this->author->username, 'avatar' => null])
             ->assertJsonPath('data.video', null)
             ->assertJsonPath('data.viewer.can_delete', true);
 

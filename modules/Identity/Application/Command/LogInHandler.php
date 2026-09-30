@@ -7,6 +7,7 @@ namespace Modules\Identity\Application\Command;
 use Modules\Identity\Application\Data\AccessTokenView;
 use Modules\Identity\Application\Port\AccessTokens;
 use Modules\Identity\Application\Port\PasswordHasher;
+use Modules\Identity\Application\Query\UserViews;
 use Modules\Identity\Domain\Exception\InvalidCredentials;
 use Modules\Identity\Domain\Model\Email;
 use Modules\Identity\Domain\Repository\UserRepository;
@@ -17,6 +18,7 @@ final readonly class LogInHandler
         private UserRepository $users,
         private PasswordHasher $passwords,
         private AccessTokens $tokens,
+        private UserViews $views,
     ) {}
 
     /**
@@ -41,7 +43,7 @@ final readonly class LogInHandler
         }
 
         return AccessTokenView::for(
-            $user,
+            $this->views->current($user),
             $this->tokens->issue($user->id, $command->deviceName ?? RegisterUserHandler::DEFAULT_DEVICE_NAME),
         );
     }

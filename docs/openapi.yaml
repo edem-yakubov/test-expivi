@@ -123,6 +123,51 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  /api/v1/me/avatar:
+    post:
+      tags: [Users]
+      operationId: changeAvatar
+      summary: Upload or replace the avatar
+      description: |
+        Stores the new avatar (square thumbnails are generated in the background, see `avatar.status`); a replaced
+        avatar is removed afterwards.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [image]
+              properties:
+                image:
+                  type: string
+                  format: binary
+                  description: JPEG, PNG or WebP (detected from the content), at most 5 MB and 8192×8192 pixels.
+      responses:
+        '200':
+          description: The updated account.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentUserResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          description: Invalid image (`/problems/validation-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    delete:
+      tags: [Users]
+      operationId: removeAvatar
+      summary: Remove the avatar
+      responses:
+        '204':
+          description: Removed (also when there was none).
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
   /api/v1/users/{user}:
     parameters:
       - $ref: '#/components/parameters/UserId'
@@ -366,7 +411,7 @@ components:
 
     CurrentUser:
       type: object
-      required: [id, name, username, email, bio, created_at]
+      required: [id, name, username, email, bio, avatar, created_at]
       additionalProperties: false
       properties:
         id:
@@ -382,13 +427,17 @@ components:
         bio:
           type: string
           nullable: true
+        avatar:
+          allOf:
+            - $ref: '#/components/schemas/Image'
+          nullable: true
         created_at:
           type: string
           format: date-time
 
     UserProfile:
       type: object
-      required: [id, name, username, bio, created_at]
+      required: [id, name, username, bio, avatar, created_at]
       additionalProperties: false
       properties:
         id:
@@ -400,6 +449,10 @@ components:
           type: string
         bio:
           type: string
+          nullable: true
+        avatar:
+          allOf:
+            - $ref: '#/components/schemas/Image'
           nullable: true
         created_at:
           type: string
@@ -525,7 +578,7 @@ components:
 
     Author:
       type: object
-      required: [id, name, username]
+      required: [id, name, username, avatar]
       additionalProperties: false
       properties:
         id:
@@ -535,6 +588,10 @@ components:
           type: string
         username:
           type: string
+        avatar:
+          allOf:
+            - $ref: '#/components/schemas/Image'
+          nullable: true
 
     Video:
       type: object

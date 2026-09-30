@@ -11,13 +11,16 @@ use Modules\Shared\Domain\Model\UserId;
 
 final readonly class GetUserProfileHandler
 {
-    public function __construct(private UserRepository $users) {}
+    public function __construct(
+        private UserRepository $users,
+        private UserViews $views,
+    ) {}
 
     /**
      * @throws UserNotFound
      */
     public function handle(UserId $userId): UserProfileView
     {
-        return UserProfileView::fromUser($this->users->byId($userId) ?? throw UserNotFound::create());
+        return $this->views->profile($this->users->byId($userId) ?? throw UserNotFound::create());
     }
 }

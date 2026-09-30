@@ -7,6 +7,7 @@ namespace Modules\Identity\Domain\Model;
 use DateTimeImmutable;
 use Modules\Identity\Domain\Event\UserRegistered;
 use Modules\Shared\Domain\Model\AggregateRoot;
+use Modules\Shared\Domain\Model\ImageId;
 use Modules\Shared\Domain\Model\UserId;
 
 final class User extends AggregateRoot
@@ -19,6 +20,7 @@ final class User extends AggregateRoot
         public readonly HashedPassword $password,
         public readonly ?Bio $bio,
         public readonly DateTimeImmutable $registeredAt,
+        private ?ImageId $avatar = null,
     ) {}
 
     public static function register(
@@ -47,7 +49,35 @@ final class User extends AggregateRoot
         HashedPassword $password,
         ?Bio $bio,
         DateTimeImmutable $registeredAt,
+        ?ImageId $avatar = null,
     ): self {
-        return new self($id, $name, $username, $email, $password, $bio, $registeredAt);
+        return new self($id, $name, $username, $email, $password, $bio, $registeredAt, $avatar);
+    }
+
+    public function avatar(): ?ImageId
+    {
+        return $this->avatar;
+    }
+
+    /**
+     * @return ImageId|null the avatar it replaces, which the caller should have removed
+     */
+    public function changeAvatar(ImageId $image): ?ImageId
+    {
+        $previous = $this->avatar;
+        $this->avatar = $image;
+
+        return $previous;
+    }
+
+    /**
+     * @return ImageId|null the avatar it removes, which the caller should have removed from storage
+     */
+    public function removeAvatar(): ?ImageId
+    {
+        $previous = $this->avatar;
+        $this->avatar = null;
+
+        return $previous;
     }
 }

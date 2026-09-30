@@ -6,7 +6,6 @@ namespace Modules\Identity\Application\Data;
 
 use DateTimeImmutable;
 use Modules\Identity\Application\Port\IssuedToken;
-use Modules\Identity\Domain\Model\User;
 use Spatie\LaravelData\Data;
 
 /**
@@ -21,8 +20,8 @@ final class AccessTokenView extends Data
         public ?DateTimeImmutable $expiresAt,
     ) {}
 
-    public static function for(User $user, IssuedToken $token): self
+    public static function for(CurrentUserView $user, IssuedToken $token): self
     {
-        return new self(CurrentUserView::fromUser($user), $token->plainTextToken, 'Bearer', $token->expiresAt);
+        return new self($user, $token->plainTextToken, 'Bearer', $token->expiresAt);
     }
 }

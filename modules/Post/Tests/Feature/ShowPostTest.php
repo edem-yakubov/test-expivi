@@ -27,7 +27,7 @@ final class ShowPostTest extends TestCase
                 'id' => $post->id,
                 'type' => 'video',
                 'text' => 'Watch this',
-                'author' => ['id' => $author->id, 'name' => $author->name, 'username' => $author->username],
+                'author' => ['id' => $author->id, 'name' => $author->name, 'username' => $author->username, 'avatar' => null],
                 'video' => ['url' => 'https://vimeo.com/76979871', 'provider' => 'vimeo'],
                 'picture' => null,
                 'created_at' => $post->created_at->toAtomString(),

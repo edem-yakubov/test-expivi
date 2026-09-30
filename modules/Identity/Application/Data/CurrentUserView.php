@@ -6,6 +6,7 @@ namespace Modules\Identity\Application\Data;
 
 use DateTimeImmutable;
 use Modules\Identity\Domain\Model\User;
+use Modules\Media\Application\Contract\ImageView;
 use Spatie\LaravelData\Data;
 
 /**
@@ -19,10 +20,11 @@ final class CurrentUserView extends Data
         public string $username,
         public string $email,
         public ?string $bio,
+        public ?ImageView $avatar,
         public DateTimeImmutable $createdAt,
     ) {}
 
-    public static function fromUser(User $user): self
+    public static function fromUser(User $user, ?ImageView $avatar): self
     {
         return new self(
             $user->id->value,
@@ -30,6 +32,7 @@ final class CurrentUserView extends Data
             $user->username->value,
             $user->email->value,
             $user->bio?->value,
+            $avatar,
             $user->registeredAt,
         );
     }

@@ -10,6 +10,7 @@ use Modules\Identity\Domain\Model\Email;
 use Modules\Identity\Domain\Model\HashedPassword;
 use Modules\Identity\Domain\Model\User;
 use Modules\Identity\Domain\Model\Username;
+use Modules\Shared\Domain\Model\ImageId;
 use Modules\Shared\Domain\Model\UserId;
 
 final class UserMapper
@@ -24,6 +25,7 @@ final class UserMapper
             new HashedPassword($model->password),
             $model->bio === null ? null : Bio::fromString($model->bio),
             $model->created_at->toDateTimeImmutable(),
+            $model->avatar_image_id === null ? null : ImageId::fromString($model->avatar_image_id),
         );
     }
 
@@ -39,6 +41,7 @@ final class UserMapper
             'email' => $user->email->value,
             'password' => $user->password->hash,
             'bio' => $user->bio?->value,
+            'avatar_image_id' => $user->avatar()?->value,
             'created_at' => $user->registeredAt,
         ];
     }

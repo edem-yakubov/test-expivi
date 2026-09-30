@@ -14,5 +14,7 @@ Route::prefix('auth')->name('auth.')->group(function (): void {
 
 Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('me', [UserController::class, 'me'])->name('me.show');
+    Route::post('me/avatar', [UserController::class, 'changeAvatar'])->name('me.avatar.change');
+    Route::delete('me/avatar', [UserController::class, 'removeAvatar'])->name('me.avatar.remove');
     Route::get('users/{user}', [UserController::class, 'show'])->whereUuid('user')->name('users.show');
 });

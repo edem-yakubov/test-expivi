@@ -11,13 +11,16 @@ use Modules\Shared\Domain\Model\UserId;
 
 final readonly class GetCurrentUserHandler
 {
-    public function __construct(private UserRepository $users) {}
+    public function __construct(
+        private UserRepository $users,
+        private UserViews $views,
+    ) {}
 
     /**
      * @throws UserNotFound
      */
     public function handle(UserId $actor): CurrentUserView
     {
-        return CurrentUserView::fromUser($this->users->byId($actor) ?? throw UserNotFound::create());
+        return $this->views->current($this->users->byId($actor) ?? throw UserNotFound::create());
     }
 }

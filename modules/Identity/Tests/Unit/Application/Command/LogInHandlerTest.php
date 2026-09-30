@@ -7,6 +7,7 @@ namespace Modules\Identity\Tests\Unit\Application\Command;
 use DateTimeImmutable;
 use Modules\Identity\Application\Command\LogIn;
 use Modules\Identity\Application\Command\LogInHandler;
+use Modules\Identity\Application\Query\UserViews;
 use Modules\Identity\Domain\Exception\InvalidCredentials;
 use Modules\Identity\Domain\Model\DisplayName;
 use Modules\Identity\Domain\Model\Email;
@@ -15,6 +16,7 @@ use Modules\Identity\Domain\Model\Username;
 use Modules\Identity\Tests\Doubles\FakeAccessTokens;
 use Modules\Identity\Tests\Doubles\FakePasswordHasher;
 use Modules\Identity\Tests\Doubles\InMemoryUserRepository;
+use Modules\Media\Tests\Doubles\FakeImageLibrary;
 use Modules\Shared\Domain\Model\UserId;
 use PHPUnit\Framework\TestCase;
 
@@ -30,7 +32,7 @@ final class LogInHandlerTest extends TestCase
     {
         $users = new InMemoryUserRepository;
         $this->passwords = new FakePasswordHasher;
-        $this->handler = new LogInHandler($users, $this->passwords, new FakeAccessTokens);
+        $this->handler = new LogInHandler($users, $this->passwords, new FakeAccessTokens, new UserViews(new FakeImageLibrary));
 
         $this->jane = User::reconstitute(
             UserId::generate(),
