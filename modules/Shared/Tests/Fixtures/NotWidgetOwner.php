@@ -1,0 +1,9 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Shared\Tests\Fixtures;
+
+use Modules\Shared\Domain\Exception\AccessDenied;
+
+final class NotWidgetOwner extends AccessDenied {}

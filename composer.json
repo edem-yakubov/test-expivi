@@ -13,6 +13,7 @@
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0",
         "league/flysystem-aws-s3-v3": "^3.0",
+        "ramsey/uuid": "^4.9",
         "spatie/laravel-data": "^4.23",
         "spatie/laravel-medialibrary": "^11.23"
     },
@@ -31,9 +32,13 @@
     "autoload": {
         "psr-4": {
             "App\\": "app/",
+            "Modules\\": "modules/",
             "Database\\Factories\\": "database/factories/",
             "Database\\Seeders\\": "database/seeders/"
-        }
+        },
+        "exclude-from-classmap": [
+            "modules/*/Tests/"
+        ]
     },
     "autoload-dev": {
         "psr-4": {
