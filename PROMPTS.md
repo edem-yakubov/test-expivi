@@ -15,6 +15,7 @@ Maintained according to the rule in [`CLAUDE.md`](CLAUDE.md) / [`AGENTS.md`](AGE
 | 5 | 2026-09-30 | Question: why is the review taking so long? |
 | 6 | 2026-09-30 | Accept the Step 3 recommendations (Sanctum tokens, email + username) |
 | 7 | 2026-09-30 | Accept the Step 4 recommendations and contract-tested OpenAPI docs |
+| 8 | 2026-09-30 | Accept the Step 5 recommendations (pictures, thumbnails, storage) |
 
 ---
 
@@ -200,3 +201,28 @@ ok
   response is validated against it, with Swagger UI at `/docs`.
 - Found and documented a laravel-data gotcha: rules of absent properties with defaults are skipped.
 - 138 tests green; ADR-0005 to ADR-0007.
+
+---
+
+## #8 — 2026-09-30 — Accept the Step 5 recommendations (pictures, thumbnails, storage)
+
+**Agent:** Claude Code (Claude Opus 5.5), in reply to the Step 5 decisions (D5.1–D5.5)
+
+**Prompt:**
+
+```text
+ok
+```
+
+**Outcome:**
+
+- Accepted D5.1–D5.5 and implemented Step 5:
+  - A Media module behind an `ImageLibrary` contract, wrapping Spatie Media Library with UUID keys.
+  - Picture posts via one multipart `POST /posts` with content-based limits (JPEG/PNG/WebP, 5 MB, 8192 px).
+  - Queued WebP thumbnails with a `pending` / `ready` / `failed` status on every image; 3 attempts, then
+    `failed` with the original still shown, plus `images:retry-failed`.
+  - Avatars on the same pipeline, shown next to every author.
+  - File removal after commit, deleting files before rows.
+- Verified the real async path through the Redis worker, and the S3 switch against RustFS (config only, files
+  and thumbnails in the bucket, public URLs work).
+- 170 tests green; ADR-0008.

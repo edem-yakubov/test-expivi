@@ -96,6 +96,9 @@ Dependency rules. No tool enforces them (Deptrac was rejected in D1.4), so check
   `InvariantViolation`) with a client-safe message. Its class name becomes the public error code, so name it well.
 - **Auth:** protect routes with `auth:sanctum`; get the actor with `Modules\Shared\Infrastructure\Http\CurrentActor`
   and pass the `UserId` into handlers. Handlers never read Laravel auth.
+- **Images:** other modules use `Modules\Media\Application\Contract\ImageLibrary` only (store, views, remove),
+  never Spatie or the media tables directly. Store images inside the owning transaction; removal is always queued
+  after commit (`removeAllOf()` / `remove()`).
 - **API docs:** every endpoint, response field and error must be in `docs/openapi.yaml`. Feature tests validate
   every API response against it and fail on anything undocumented; update the spec together with the code.
 - **Conditional validation:** a Data property with a conditional rule (`RequiredIf`, `RequiredWith`, …) must not

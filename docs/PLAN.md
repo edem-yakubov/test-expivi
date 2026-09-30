@@ -15,7 +15,7 @@
 | 2 | Architecture skeleton & Shared Kernel | ✅ |
 | 3 | Identity: registration, login, current user | ✅ |
 | 4 | Posts: types, create/show/delete, authorization & errors | ✅ |
-| 5 | Media: picture posts, avatars, async thumbnails, storage | ⬜ |
+| 5 | Media: picture posts, avatars, async thumbnails, storage | ✅ |
 | 6 | Timeline: pagination, fuzzy search, polling | ⬜ |
 | 7 | Likes: idempotent like/unlike under concurrency | ⬜ |
 | 8 | Comments: CRUD + queued email to the post owner | ⬜ |
@@ -258,16 +258,20 @@ Spatie internals (image resizing itself).
 - [x] ADR-0005 (post types), ADR-0006 (deletion and authorization), ADR-0007 (API docs)
 - Done: 138 tests (68 unit, 17 integration, 53 feature); Pint, Larastan level 8 and CI green
 
-### Step 5 — Media & picture posts ⬜
+### Step 5 — Media & picture posts ✅
 
-- Custom UUID `Media` model + migration; media disk from env (`MEDIA_DISK`, local `public` by default,
-  S3 or RustFS by configuration only) (**D5.5**)
-- Picture post creation (**D5.1**) with validation limits (**D5.2**)
-- Queued conversions (thumbnails) and processing state lifecycle (**D5.3**): `pending` → `ready` | `failed`
-- Failure policy (**D5.4**): retries, final state, retry command
-- Avatars through the same Media port
-- File removal on post deletion happens asynchronously after commit
-- ADR: media processing & failure handling
+- [x] Media module behind the `ImageLibrary` contract: `images` aggregate (owner, purpose, status, dimensions),
+  Spatie's `media` table on UUIDs, `ImageId` in the shared kernel
+- [x] Picture posts via one multipart `POST /posts` (**D5.1**) with content-based validation: JPEG/PNG/WebP,
+  ≤ 5 MB, ≤ 8192×8192 px (**D5.2**)
+- [x] Queued WebP thumbnails after commit, `pending` → `ready` | `failed` exposed on every image (**D5.3**)
+- [x] 3 attempts with backoff, then `failed`; the original stays visible; `images:retry-failed` (**D5.4**)
+- [x] `MEDIA_DISK` switches local ↔ S3/RustFS, verified against RustFS; media disks throw on storage errors
+  (**D5.5**)
+- [x] Avatars (`POST`/`DELETE /me/avatar`) on the same pipeline; avatars on accounts, profiles and post authors
+- [x] File removal after commit (files first, then rows), for deleted picture posts and replaced avatars
+- [x] ADR-0008
+- Done: 170 tests; Pint, Larastan level 8 and CI green
 
 ### Step 6 — Timeline ⬜
 
@@ -344,11 +348,11 @@ Accepted architectural decisions get an ADR in [`docs/adr/`](adr/).
 | D4.3 | Video URL rules | any `https` URL · configurable host allowlist | https only, ≤ 2048 chars, configurable allowlist (YouTube, Vimeo by default), provider detected | **Accepted** (prompt #7) |
 | D4.4 | Deletion policy | hard delete, cascade likes/comments via FK, files deleted asynchronously after commit · soft delete + delayed purge | hard delete. The brief asks for no restore flow; FKs keep the DB consistent and file cleanup can't roll back a committed delete | **Accepted** (prompt #7) |
 | D4.5 | Non-owner response | 403 · 404 | 403 problem+json: posts and comments are public, so hiding their existence buys nothing. Ownership is checked in the aggregate and mapped centrally | **Accepted** (prompt #7) |
-| D5.1 | Picture upload flow | single multipart `POST /posts` · two-step upload then attach `media_id` | single multipart: atomic, no orphan uploads; two-step noted as future work | Proposed |
-| D5.2 | Image limits | JPEG/PNG/WebP, ≤ 5 MB, ≤ 8192×8192 px, content-sniffed MIME, no SVG/GIF | as stated; SVG is an XSS vector, the pixel cap guards against decompression bombs | Proposed |
-| D5.3 | Thumbnails & state | queued conversions (`thumb`, `medium`, WebP); status column on `media` | as stated; status is exposed on the post payload | Proposed |
-| D5.4 | Processing failure | 3 retries with backoff → `failed`; post stays visible with the original image; artisan command re-queues failed media | as stated | Proposed |
-| D5.5 | Storage & URLs | `MEDIA_DISK` env (`public` default, `s3` for S3/RustFS); public URLs · signed temporary URLs | env-driven disk, public URLs (content is visible to all users anyway) | Proposed |
+| D5.1 | Picture upload flow | single multipart `POST /posts` · two-step upload then attach `media_id` | single multipart: atomic, no orphan uploads; two-step noted as future work | **Accepted** (prompt #8) |
+| D5.2 | Image limits | JPEG/PNG/WebP, ≤ 5 MB, ≤ 8192×8192 px, content-sniffed MIME, no SVG/GIF | as stated; SVG is an XSS vector, the pixel cap guards against decompression bombs | **Accepted** (prompt #8) |
+| D5.3 | Thumbnails & state | queued conversions (`thumb`, `medium`, WebP); status column on `media` | as stated; status is exposed on the post payload | **Accepted** (prompt #8) |
+| D5.4 | Processing failure | 3 retries with backoff → `failed`; post stays visible with the original image; artisan command re-queues failed media | as stated | **Accepted** (prompt #8) |
+| D5.5 | Storage & URLs | `MEDIA_DISK` env (`public` default, `s3` for S3/RustFS); public URLs · signed temporary URLs | env-driven disk, public URLs (content is visible to all users anyway) | **Accepted** (prompt #8) |
 
 ### Steps 6–11 — timeline, likes, comments, profile, bulk, docs
 

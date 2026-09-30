@@ -17,3 +17,4 @@ significant ones get an ADR here.
 | [0005](0005-post-types-as-class-table-inheritance.md) | Post types as class table inheritance | Accepted | D4.1–D4.3 |
 | [0006](0006-post-deletion-and-authorization.md) | Post deletion and authorization | Accepted | D4.4, D4.5 |
 | [0007](0007-contract-tested-openapi-documentation.md) | Contract-tested OpenAPI documentation | Accepted | D11.1 |
+| [0008](0008-media-uploads-thumbnails-and-storage.md) | Media: uploads, thumbnails, failures and storage | Accepted | D5.1–D5.5 |
