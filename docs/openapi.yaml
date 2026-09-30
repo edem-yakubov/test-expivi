@@ -149,8 +149,12 @@ paths:
       summary: Publish a post
       description: |
         The `type` decides the fields: a text post needs `text`; a video post needs `video_url` (https, on an
-        allowed site such as YouTube or Vimeo) and may have `text` as a caption. Picture posts are created from
-        an image upload (coming with the media work).
+        allowed site such as YouTube or Vimeo); a picture post is sent as `multipart/form-data` with an `image`
+        file. Picture and video posts may have `text` as a caption.
+
+        A new picture has `status: pending` and no thumbnails; they are generated in the background, after which
+        the post shows `status: ready` with thumbnail URLs. If processing fails after its retries, the status
+        is `failed` and clients show the original image.
       requestBody:
         required: true
         content:
@@ -162,6 +166,9 @@ paths:
                 value: {type: text, text: 'Hello, world!'}
               video:
                 value: {type: video, video_url: 'https://youtu.be/dQw4w9WgXcQ', text: A classic}
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreatePicturePostRequest'
       responses:
         '201':
           description: Post published.
@@ -173,9 +180,9 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '422':
           description: |
-            Invalid input (`/problems/validation-failed`), text that is blank or too long
-            (`/problems/invalid-post-text`), or a video URL that isn't https or is from a site that isn't
-            allowed (`/problems/invalid-video-url`).
+            Invalid input (`/problems/validation-failed`, including an image that is not JPEG/PNG/WebP, larger
+            than 5 MB or 8192×8192 pixels), text that is blank or too long (`/problems/invalid-post-text`), or a
+            video URL that isn't https or is from a site that isn't allowed (`/problems/invalid-video-url`).
           content:
             application/problem+json:
               schema:
@@ -460,6 +467,62 @@ components:
           maxLength: 2048
           description: Required for video posts, not allowed for other types. https only, on an allowed site.
 
+    CreatePicturePostRequest:
+      type: object
+      required: [type, image]
+      properties:
+        type:
+          type: string
+          enum: [picture]
+        image:
+          type: string
+          format: binary
+          description: JPEG, PNG or WebP (detected from the content), at most 5 MB and 8192×8192 pixels.
+        text:
+          type: string
+          maxLength: 280
+          description: Optional caption.
+
+    ThumbnailUrls:
+      type: object
+      required: [small, medium]
+      additionalProperties: false
+      properties:
+        small:
+          type: string
+          format: uri
+          description: 'WebP. Pictures: fits in 480×480. Avatars: 96×96 square.'
+        medium:
+          type: string
+          format: uri
+          description: 'WebP. Pictures: fits in 1280×1280. Avatars: 400×400 square.'
+
+    Image:
+      type: object
+      required: [id, status, width, height, original_url, thumbnails]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [pending, ready, failed]
+          description: Thumbnail processing state. Show a placeholder while pending, the original when failed.
+        width:
+          type: integer
+          description: Width of the original in pixels, to reserve space before it loads.
+        height:
+          type: integer
+        original_url:
+          type: string
+          format: uri
+        thumbnails:
+          allOf:
+            - $ref: '#/components/schemas/ThumbnailUrls'
+          nullable: true
+          description: Present once the status is ready.
+
     Author:
       type: object
       required: [id, name, username]
@@ -499,7 +562,7 @@ components:
 
     Post:
       type: object
-      required: [id, type, text, author, video, created_at, viewer]
+      required: [id, type, text, author, video, picture, created_at, viewer]
       additionalProperties: false
       properties:
         id:
@@ -519,6 +582,11 @@ components:
             - $ref: '#/components/schemas/Video'
           nullable: true
           description: Present on video posts only.
+        picture:
+          allOf:
+            - $ref: '#/components/schemas/Image'
+          nullable: true
+          description: Present on picture posts only.
         created_at:
           type: string
           format: date-time

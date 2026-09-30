@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Post\Tests\Unit\Application\Command;
 
+use Modules\Media\Tests\Doubles\FakeImageLibrary;
 use Modules\Post\Application\Command\CreatePost;
 use Modules\Post\Application\Command\CreatePostHandler;
 use Modules\Post\Domain\Event\PostPublished;
@@ -38,6 +39,7 @@ final class CreatePostHandlerTest extends TestCase
             $this->events,
             new FrozenClock,
             new AllowedVideoHosts(['youtube.com', 'youtu.be']),
+            new FakeImageLibrary,
         );
     }
 
@@ -45,7 +47,7 @@ final class CreatePostHandlerTest extends TestCase
     {
         $author = UserId::generate();
 
-        $id = $this->handler->handle(new CreatePost('text', 'Hello, world!', null), $author);
+        $id = $this->handler->handle(new CreatePost('text', 'Hello, world!', null, null), $author);
 
         $post = $this->posts->byId($id);
         $this->assertNotNull($post);
@@ -58,7 +60,7 @@ final class CreatePostHandlerTest extends TestCase
 
     public function test_publishes_a_video_post_with_an_optional_caption(): void
     {
-        $id = $this->handler->handle(new CreatePost('video', 'A classic', 'https://youtu.be/dQw4w9WgXcQ'), UserId::generate());
+        $id = $this->handler->handle(new CreatePost('video', 'A classic', 'https://youtu.be/dQw4w9WgXcQ', null), UserId::generate());
 
         $content = $this->posts->byId($id)?->content;
         $this->assertInstanceOf(VideoContent::class, $content);
@@ -70,13 +72,13 @@ final class CreatePostHandlerTest extends TestCase
     {
         $this->expectException(InvalidPostText::class);
 
-        $this->handler->handle(new CreatePost('text', null, null), UserId::generate());
+        $this->handler->handle(new CreatePost('text', null, null, null), UserId::generate());
     }
 
     public function test_a_video_from_a_site_that_is_not_allowed_is_rejected_before_anything_is_saved(): void
     {
         try {
-            $this->handler->handle(new CreatePost('video', null, 'https://vimeo.com/1'), UserId::generate());
+            $this->handler->handle(new CreatePost('video', null, 'https://vimeo.com/1', null), UserId::generate());
             $this->fail('Expected InvalidVideoUrl.');
         } catch (InvalidVideoUrl) {
             $this->assertSame([], $this->posts->all());

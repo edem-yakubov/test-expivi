@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Post\Application\Data;
 
 use DateTimeImmutable;
+use Modules\Media\Application\Contract\ImageView;
 use Spatie\LaravelData\Data;
 
 /**
@@ -18,6 +19,7 @@ final class PostView extends Data
         public ?string $text,
         public AuthorView $author,
         public ?VideoView $video,
+        public ?ImageView $picture,
         public DateTimeImmutable $createdAt,
         public ViewerFlags $viewer,
     ) {}

@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace Modules\Post\Application\Command;
 
-use LogicException;
+use Modules\Media\Application\Contract\ImageLibrary;
+use Modules\Media\Application\Contract\ImageOwner;
+use Modules\Media\Application\Contract\ImagePurpose;
+use Modules\Post\Domain\Exception\InvalidPicture;
 use Modules\Post\Domain\Exception\InvalidPostText;
 use Modules\Post\Domain\Exception\InvalidVideoUrl;
 use Modules\Post\Domain\Model\AllowedVideoHosts;
+use Modules\Post\Domain\Model\PictureContent;
 use Modules\Post\Domain\Model\Post;
 use Modules\Post\Domain\Model\PostContent;
 use Modules\Post\Domain\Model\PostText;
@@ -30,17 +34,21 @@ final readonly class CreatePostHandler
         private EventBus $events,
         private Clock $clock,
         private AllowedVideoHosts $allowedVideoHosts,
+        private ImageLibrary $images,
     ) {}
 
     /**
-     * @throws InvalidPostText|InvalidVideoUrl
+     * For picture posts the image is stored inside the transaction; its thumbnails are queued once it commits.
+     *
+     * @throws InvalidPostText|InvalidVideoUrl|InvalidPicture
      */
     public function handle(CreatePost $command, UserId $author): PostId
     {
-        $content = $this->contentOf($command);
+        $postId = PostId::generate();
+        $text = $command->text === null ? null : PostText::fromString($command->text);
 
-        return $this->transactions->run(function () use ($content, $author): PostId {
-            $post = Post::publish(PostId::generate(), $author, $content, $this->clock->now());
+        return $this->transactions->run(function () use ($command, $author, $postId, $text): PostId {
+            $post = Post::publish($postId, $author, $this->contentOf($command, $postId, $text), $this->clock->now());
 
             $this->posts->save($post);
             $this->events->publish(...$post->releaseEvents());
@@ -49,17 +57,22 @@ final readonly class CreatePostHandler
         });
     }
 
-    private function contentOf(CreatePost $command): PostContent
+    private function contentOf(CreatePost $command, PostId $postId, ?PostText $text): PostContent
     {
-        $text = $command->text === null ? null : PostText::fromString($command->text);
-
         return match (PostType::from($command->type)) {
             PostType::Text => new TextContent($text ?? throw InvalidPostText::missing()),
             PostType::Video => new VideoContent(
                 VideoUrl::fromString($command->videoUrl ?? throw InvalidVideoUrl::missing(), $this->allowedVideoHosts),
                 $text,
             ),
-            PostType::Picture => throw new LogicException('Picture posts are created from an image upload.'),
+            PostType::Picture => new PictureContent(
+                $this->images->store(
+                    $command->image ?? throw InvalidPicture::missing(),
+                    ImageOwner::post($postId),
+                    ImagePurpose::PostPicture,
+                )->id,
+                $text,
+            ),
         };
     }
 }

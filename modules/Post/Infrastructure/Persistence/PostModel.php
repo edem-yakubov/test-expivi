@@ -41,6 +41,14 @@ final class PostModel extends Model
     }
 
     /**
+     * @return HasOne<PostPictureModel, $this>
+     */
+    public function picture(): HasOne
+    {
+        return $this->hasOne(PostPictureModel::class, 'post_id');
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array

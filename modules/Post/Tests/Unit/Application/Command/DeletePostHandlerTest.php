@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Post\Tests\Unit\Application\Command;
 
 use DateTimeImmutable;
+use Modules\Media\Tests\Doubles\FakeImageLibrary;
 use Modules\Post\Application\Command\DeletePostHandler;
 use Modules\Post\Domain\Event\PostDeleted;
 use Modules\Post\Domain\Exception\NotPostAuthor;
@@ -36,7 +37,7 @@ final class DeletePostHandlerTest extends TestCase
     {
         $this->posts = new InMemoryPostRepository;
         $this->events = new SpyEventBus;
-        $this->handler = new DeletePostHandler($this->posts, new ImmediateTransactionManager, $this->events, new FrozenClock);
+        $this->handler = new DeletePostHandler($this->posts, new ImmediateTransactionManager, $this->events, new FrozenClock, new FakeImageLibrary);
 
         $this->author = UserId::generate();
         $this->post = Post::reconstitute(PostId::generate(), $this->author, new TextContent(PostText::fromString('Hi')), new DateTimeImmutable);

@@ -7,28 +7,53 @@ namespace Modules\Post\Infrastructure\Persistence;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Query\Builder;
+use Modules\Media\Application\Contract\ImageLibrary;
+use Modules\Media\Application\Contract\ImageView;
 use Modules\Post\Application\Data\AuthorView;
 use Modules\Post\Application\Data\PostView;
 use Modules\Post\Application\Data\VideoView;
 use Modules\Post\Application\Data\ViewerFlags;
 use Modules\Post\Application\Query\PostReadModel;
+use Modules\Shared\Domain\Model\ImageId;
 use Modules\Shared\Domain\Model\PostId;
 use Modules\Shared\Domain\Model\UserId;
 use stdClass;
 
 /**
- * Builds post views with one SQL query: the post, its author (a read-only join on the Identity module's users table)
- * and its type row. No aggregates are hydrated for reading.
+ * Builds post views without hydrating aggregates: one SQL query for the posts, their authors (a read-only join on the
+ * Identity module's users table) and type rows, plus one batch lookup of picture images through the Media contract.
  */
 final readonly class DatabasePostReadModel implements PostReadModel
 {
-    public function __construct(private DatabaseManager $database) {}
+    public function __construct(
+        private DatabaseManager $database,
+        private ImageLibrary $images,
+    ) {}
 
     public function find(PostId $postId, UserId $viewer): ?PostView
     {
         $row = $this->baseQuery()->where('posts.id', $postId->value)->first();
 
-        return $row instanceof stdClass ? $this->toView($row, $viewer) : null;
+        return $row instanceof stdClass ? $this->toViews([$row], $viewer)[0] : null;
+    }
+
+    /**
+     * @param  list<stdClass>  $rows
+     * @return list<PostView>
+     */
+    private function toViews(array $rows, UserId $viewer): array
+    {
+        $imageIds = [];
+
+        foreach ($rows as $row) {
+            if ($row->picture_image_id !== null) {
+                $imageIds[] = ImageId::fromString($row->picture_image_id);
+            }
+        }
+
+        $images = $this->images->views($imageIds);
+
+        return array_map(fn (stdClass $row): PostView => $this->toView($row, $viewer, $images), $rows);
     }
 
     private function baseQuery(): Builder
@@ -36,6 +61,7 @@ final readonly class DatabasePostReadModel implements PostReadModel
         return $this->database->connection()->table('posts')
             ->join('users as authors', 'authors.id', '=', 'posts.author_id')
             ->leftJoin('post_videos', 'post_videos.post_id', '=', 'posts.id')
+            ->leftJoin('post_pictures', 'post_pictures.post_id', '=', 'posts.id')
             ->select([
                 'posts.id',
                 'posts.type',
@@ -46,10 +72,14 @@ final readonly class DatabasePostReadModel implements PostReadModel
                 'authors.username as author_username',
                 'post_videos.url as video_url',
                 'post_videos.provider as video_provider',
+                'post_pictures.image_id as picture_image_id',
             ]);
     }
 
-    private function toView(stdClass $row, UserId $viewer): PostView
+    /**
+     * @param  array<string, ImageView>  $images
+     */
+    private function toView(stdClass $row, UserId $viewer, array $images): PostView
     {
         return new PostView(
             id: $row->id,
@@ -57,6 +87,7 @@ final readonly class DatabasePostReadModel implements PostReadModel
             text: $row->text,
             author: new AuthorView($row->author_id, $row->author_name, $row->author_username),
             video: $row->video_url === null ? null : new VideoView($row->video_url, $row->video_provider),
+            picture: $row->picture_image_id === null ? null : ($images[$row->picture_image_id] ?? null),
             createdAt: CarbonImmutable::parse($row->created_at),
             viewer: new ViewerFlags(canDelete: $row->author_id === $viewer->value),
         );
