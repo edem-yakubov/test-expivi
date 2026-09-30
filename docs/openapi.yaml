@@ -190,6 +190,50 @@ paths:
           $ref: '#/components/responses/NotFound'
 
   /api/v1/posts:
+    get:
+      tags: [Posts]
+      operationId: getTimeline
+      summary: Timeline
+      description: |
+        All posts, newest first, with their authors, like counts and viewer flags. Cursor-paginated: pass
+        `meta.next_cursor` as `cursor` to load the next (older) page; it is null on the last page. New posts arriving
+        while you scroll never cause duplicates or gaps.
+
+        `q` searches the text: it matches posts containing the query (case-insensitive) and, from 3 characters on,
+        posts with a similar word, so small typos still match (`helo` finds `hello`). Results stay in time order.
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - name: cursor
+          in: query
+          schema:
+            type: string
+          description: Opaque; from `meta.next_cursor`.
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        '200':
+          description: One page of posts.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          description: Invalid query parameters (`/problems/validation-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
     post:
       tags: [Posts]
       operationId: createPost
@@ -234,6 +278,43 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+
+  /api/v1/posts/poll:
+    get:
+      tags: [Posts]
+      operationId: pollNewPosts
+      summary: Poll for new posts
+      description: |
+        Returns posts published since your newest one, newest first, so a client can show them without reloading the
+        timeline. Send the `meta.next_after` value of your previous poll as `after` (initially the id of the newest
+        post you have). When nothing was published since, the answer comes from a cache without querying the database.
+
+        The list may repeat posts you already have: to never miss a post that committed a few milliseconds late, the
+        server looks slightly further back. De-duplicate by `id`. If `meta.has_more` is true, more posts arrived than
+        one poll returns (50); reload the timeline instead.
+      parameters:
+        - name: after
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: New posts, possibly empty.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PollResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          description: '`after` is not a UUID (`/problems/validation-failed`).'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
 
   /api/v1/posts/{post}:
     parameters:
@@ -725,3 +806,47 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/LikeState'
+
+    PostPage:
+      type: object
+      required: [data, meta]
+      additionalProperties: false
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Post'
+        meta:
+          type: object
+          required: [next_cursor, per_page]
+          additionalProperties: false
+          properties:
+            next_cursor:
+              type: string
+              nullable: true
+              description: Cursor of the next (older) page; null on the last page.
+            per_page:
+              type: integer
+
+    PollResult:
+      type: object
+      required: [data, meta]
+      additionalProperties: false
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Post'
+        meta:
+          type: object
+          required: [next_after, has_more]
+          additionalProperties: false
+          properties:
+            next_after:
+              type: string
+              format: uuid
+              nullable: true
+              description: Send this as `after` on the next poll.
+            has_more:
+              type: boolean
+              description: More new posts than one poll returns; reload the timeline.

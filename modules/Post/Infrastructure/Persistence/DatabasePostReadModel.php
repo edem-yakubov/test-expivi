@@ -11,6 +11,8 @@ use Illuminate\Database\Query\JoinClause;
 use Modules\Media\Application\Contract\ImageLibrary;
 use Modules\Media\Application\Contract\ImageView;
 use Modules\Post\Application\Data\AuthorView;
+use Modules\Post\Application\Data\PageMeta;
+use Modules\Post\Application\Data\PostPage;
 use Modules\Post\Application\Data\PostView;
 use Modules\Post\Application\Data\VideoView;
 use Modules\Post\Application\Data\ViewerFlags;
@@ -36,6 +38,84 @@ final readonly class DatabasePostReadModel implements PostReadModel
         $row = $this->baseQuery($viewer)->where('posts.id', $postId->value)->first();
 
         return $row instanceof stdClass ? $this->toViews([$row], $viewer)[0] : null;
+    }
+
+    public function timeline(?string $search, ?string $cursor, int $limit, UserId $viewer): PostPage
+    {
+        $query = $this->baseQuery($viewer)->orderByDesc('posts.id');
+
+        if ($search !== null) {
+            $this->search($query, $search);
+        }
+
+        // Keyset pagination on the time-ordered id: WHERE posts.id < :cursor, whatever the page depth
+        $page = $query->cursorPaginate($limit, ['*'], 'cursor', $cursor);
+
+        return new PostPage(
+            $this->toViews($this->rowsOf($page->items()), $viewer),
+            new PageMeta($page->nextCursor()?->encode(), $limit),
+        );
+    }
+
+    public function newerThan(?PostId $after, int $overlapMilliseconds, int $limit, UserId $viewer): array
+    {
+        $query = $this->baseQuery($viewer)->orderByDesc('posts.id')->limit($limit + 1);
+
+        if ($after !== null) {
+            $query->where('posts.id', '>', $this->earliestIdBefore($after, $overlapMilliseconds))
+                ->where('posts.id', '<>', $after->value);
+        }
+
+        $rows = $this->rowsOf($query->get()->all());
+
+        return [
+            'posts' => $this->toViews(array_slice($rows, 0, $limit), $viewer),
+            'hasMore' => count($rows) > $limit,
+        ];
+    }
+
+    /**
+     * Text containing the query (case-insensitive, LIKE wildcards escaped) or, from 3 characters on, a word similar to
+     * it (pg_trgm word similarity, default threshold 0.6). Both conditions are served by the GIN trigram index.
+     */
+    private function search(Builder $query, string $search): void
+    {
+        $pattern = '%'.addcslashes($search, '\\%_').'%';
+
+        $query->where(function (Builder $matches) use ($search, $pattern): void {
+            $matches->where('posts.text', 'ilike', $pattern);
+
+            if (mb_strlen($search) >= 3) {
+                $matches->orWhereRaw('? <% posts.text', [$search]);
+            }
+        });
+    }
+
+    /**
+     * The smallest UUID v7 that could have been generated $overlapMilliseconds before $after (its first 48 bits are
+     * the creation time in milliseconds). Ids that aren't v7 carry no time, so the bound is the id itself.
+     */
+    private function earliestIdBefore(PostId $after, int $overlapMilliseconds): string
+    {
+        $hex = str_replace('-', '', $after->value);
+
+        if ($hex[12] !== '7') {
+            return $after->value;
+        }
+
+        $milliseconds = max(0, (int) hexdec(substr($hex, 0, 12)) - $overlapMilliseconds);
+        $time = str_pad(dechex($milliseconds), 12, '0', STR_PAD_LEFT);
+
+        return sprintf('%s-%s-7000-8000-000000000000', substr($time, 0, 8), substr($time, 8, 4));
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $items
+     * @return list<stdClass>
+     */
+    private function rowsOf(array $items): array
+    {
+        return array_values(array_filter($items, fn (mixed $item): bool => $item instanceof stdClass));
     }
 
     /**

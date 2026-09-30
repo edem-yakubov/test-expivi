@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Post\Application\Query;
 
+use Modules\Post\Application\Data\PostPage;
 use Modules\Post\Application\Data\PostView;
 use Modules\Shared\Domain\Model\PostId;
 use Modules\Shared\Domain\Model\UserId;
@@ -17,4 +18,18 @@ interface PostReadModel
      * @param  UserId  $viewer  the user asking, for viewer-specific flags such as can_delete
      */
     public function find(PostId $postId, UserId $viewer): ?PostView;
+
+    /**
+     * All posts, newest first, keyset-paginated on the time-ordered post id. The search matches text containing the
+     * query (case-insensitive) or, from 3 characters on, text with a word similar to it (typos).
+     */
+    public function timeline(?string $search, ?string $cursor, int $limit, UserId $viewer): PostPage;
+
+    /**
+     * Posts with an id newer than $after, newest first, going back $overlapMilliseconds before $after's creation
+     * time so that posts committed slightly out of id order are not missed. At most $limit posts.
+     *
+     * @return array{posts: list<PostView>, hasMore: bool}
+     */
+    public function newerThan(?PostId $after, int $overlapMilliseconds, int $limit, UserId $viewer): array;
 }
