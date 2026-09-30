@@ -30,8 +30,9 @@ final class ShowPostTest extends TestCase
                 'author' => ['id' => $author->id, 'name' => $author->name, 'username' => $author->username, 'avatar' => null],
                 'video' => ['url' => 'https://vimeo.com/76979871', 'provider' => 'vimeo'],
                 'picture' => null,
+                'likes_count' => 0,
                 'created_at' => $post->created_at->toAtomString(),
-                'viewer' => ['can_delete' => false],
+                'viewer' => ['can_delete' => false, 'has_liked' => false],
             ]]);
     }
 

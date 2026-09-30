@@ -29,6 +29,8 @@ tags:
     description: Own account and public profiles
   - name: Posts
     description: Text, picture and video posts
+  - name: Likes
+    description: Liking posts
 
 security:
   - bearerAuth: []
@@ -265,6 +267,44 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/posts/{post}/like:
+    parameters:
+      - $ref: '#/components/parameters/PostId'
+    put:
+      tags: [Likes]
+      operationId: likePost
+      summary: Like a post
+      description: |
+        Idempotent: liking a post you already like changes nothing. A user likes a post at most once, even when
+        several requests arrive at the same time.
+      responses:
+        '200':
+          description: The post is liked; the response carries its like count.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LikeStateResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Likes]
+      operationId: unlikePost
+      summary: Remove your like
+      description: Idempotent. Unliking a post you don't like changes nothing.
+      responses:
+        '200':
+          description: The post is not liked (anymore); the response carries its like count.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LikeStateResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -610,16 +650,19 @@ components:
     ViewerFlags:
       type: object
       description: Flags that depend on who is asking.
-      required: [can_delete]
+      required: [can_delete, has_liked]
       additionalProperties: false
       properties:
         can_delete:
           type: boolean
           description: True when the viewer is the author.
+        has_liked:
+          type: boolean
+          description: True when the viewer likes the post.
 
     Post:
       type: object
-      required: [id, type, text, author, video, picture, created_at, viewer]
+      required: [id, type, text, author, video, picture, likes_count, created_at, viewer]
       additionalProperties: false
       properties:
         id:
@@ -644,6 +687,9 @@ components:
             - $ref: '#/components/schemas/Image'
           nullable: true
           description: Present on picture posts only.
+        likes_count:
+          type: integer
+          minimum: 0
         created_at:
           type: string
           format: date-time
@@ -657,3 +703,25 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/Post'
+
+    LikeState:
+      type: object
+      required: [post_id, liked, likes_count]
+      additionalProperties: false
+      properties:
+        post_id:
+          type: string
+          format: uuid
+        liked:
+          type: boolean
+        likes_count:
+          type: integer
+          minimum: 0
+
+    LikeStateResponse:
+      type: object
+      required: [data]
+      additionalProperties: false
+      properties:
+        data:
+          $ref: '#/components/schemas/LikeState'

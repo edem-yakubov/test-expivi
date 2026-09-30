@@ -13,5 +13,6 @@ final class ViewerFlags extends Data
 {
     public function __construct(
         public bool $canDelete,
+        public bool $hasLiked,
     ) {}
 }

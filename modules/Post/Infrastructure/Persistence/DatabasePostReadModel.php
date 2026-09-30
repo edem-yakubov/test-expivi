@@ -7,6 +7,7 @@ namespace Modules\Post\Infrastructure\Persistence;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Database\Query\JoinClause;
 use Modules\Media\Application\Contract\ImageLibrary;
 use Modules\Media\Application\Contract\ImageView;
 use Modules\Post\Application\Data\AuthorView;
@@ -32,7 +33,7 @@ final readonly class DatabasePostReadModel implements PostReadModel
 
     public function find(PostId $postId, UserId $viewer): ?PostView
     {
-        $row = $this->baseQuery()->where('posts.id', $postId->value)->first();
+        $row = $this->baseQuery($viewer)->where('posts.id', $postId->value)->first();
 
         return $row instanceof stdClass ? $this->toViews([$row], $viewer)[0] : null;
     }
@@ -58,16 +59,21 @@ final readonly class DatabasePostReadModel implements PostReadModel
         return array_map(fn (stdClass $row): PostView => $this->toView($row, $viewer, $images), $rows);
     }
 
-    private function baseQuery(): Builder
+    private function baseQuery(UserId $viewer): Builder
     {
         return $this->database->connection()->table('posts')
             ->join('users as authors', 'authors.id', '=', 'posts.author_id')
             ->leftJoin('post_videos', 'post_videos.post_id', '=', 'posts.id')
             ->leftJoin('post_pictures', 'post_pictures.post_id', '=', 'posts.id')
+            // Read-only join on the Like module's table for the viewer's own like
+            ->leftJoin('likes as viewer_likes', function (JoinClause $join) use ($viewer): void {
+                $join->on('viewer_likes.post_id', '=', 'posts.id')->where('viewer_likes.user_id', '=', $viewer->value);
+            })
             ->select([
                 'posts.id',
                 'posts.type',
                 'posts.text',
+                'posts.likes_count',
                 'posts.created_at',
                 'posts.author_id',
                 'authors.name as author_name',
@@ -76,6 +82,7 @@ final readonly class DatabasePostReadModel implements PostReadModel
                 'post_videos.url as video_url',
                 'post_videos.provider as video_provider',
                 'post_pictures.image_id as picture_image_id',
+                'viewer_likes.id as viewer_like_id',
             ]);
     }
 
@@ -96,8 +103,9 @@ final readonly class DatabasePostReadModel implements PostReadModel
             ),
             video: $row->video_url === null ? null : new VideoView($row->video_url, $row->video_provider),
             picture: $row->picture_image_id === null ? null : ($images[$row->picture_image_id] ?? null),
+            likesCount: (int) $row->likes_count,
             createdAt: CarbonImmutable::parse($row->created_at),
-            viewer: new ViewerFlags(canDelete: $row->author_id === $viewer->value),
+            viewer: new ViewerFlags(canDelete: $row->author_id === $viewer->value, hasLiked: $row->viewer_like_id !== null),
         );
     }
 }
