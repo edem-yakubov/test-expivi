@@ -241,9 +241,12 @@ paths:
       operationId: createPost
       summary: Publish a post
       description: |
-        The `type` decides the fields: a text post needs `text`; a video post needs `video_url` (https, on an
-        allowed site such as YouTube or Vimeo); a picture post is sent as `multipart/form-data` with an `image`
-        file. Picture and video posts may have `text` as a caption.
+        The `type` decides the fields: a text post needs `text`, a video post needs `video_url` and a picture post
+        needs an `image` file. Picture and video posts may have `text` as a caption.
+
+        Videos are links, not uploads: `video_url` must be https and on an allowed site such as YouTube or Vimeo.
+        Any type can be sent as `multipart/form-data` (required for an image); text and video posts can also be
+        sent as JSON.
 
         A new picture has `status: pending` and no thumbnails; they are generated in the background, after which
         the post shows `status: ready` with thumbnail URLs. If processing fails after its retries, the status
@@ -261,7 +264,7 @@ paths:
                 value: {type: video, video_url: 'https://youtu.be/dQw4w9WgXcQ', text: A classic}
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/CreatePicturePostRequest'
+              $ref: '#/components/schemas/CreatePostMultipartRequest'
       responses:
         '201':
           description: Post published.
@@ -874,21 +877,33 @@ components:
           maxLength: 2048
           description: Required for video posts, not allowed for other types. https only, on an allowed site.
 
-    CreatePicturePostRequest:
+    CreatePostMultipartRequest:
       type: object
-      required: [type, image]
+      required: [type]
       properties:
         type:
           type: string
-          enum: [picture]
+          enum: [picture, video, text]
+          description: Decides which of the other fields are needed.
         image:
           type: string
           format: binary
-          description: JPEG, PNG or WebP (detected from the content), at most 5 MB and 8192×8192 pixels.
+          description: |
+            Required for picture posts, not allowed for other types. JPEG, PNG or WebP (detected from the content),
+            at most 5 MB and 8192×8192 pixels.
+        # The empty examples stop form clients (Swagger UI on /docs) from pre-filling placeholders, which the API
+        # would reject (a video URL on a picture post) or publish by mistake ("string" as a caption).
+        video_url:
+          type: string
+          format: uri
+          maxLength: 2048
+          example: ''
+          description: Required for video posts, not allowed for other types. https only, on an allowed site.
         text:
           type: string
           maxLength: 280
-          description: Optional caption.
+          example: ''
+          description: Required for text posts; an optional caption for picture and video posts.
 
     ThumbnailUrls:
       type: object

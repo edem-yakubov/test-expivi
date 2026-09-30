@@ -20,6 +20,7 @@ Maintained according to the rule in [`CLAUDE.md`](CLAUDE.md) / [`AGENTS.md`](AGE
 | 10 | 2026-09-30 | Accept comments, notification and profile decisions |
 | 11 | 2026-09-30 | Accept bulk delete (D10.1) and finish with Step 11 |
 | 12 | 2026-09-30 | Question: how is the OpenAPI document generated? |
+| 13 | 2026-09-30 | Bug report: creating a post with media offers only "picture", not "video" |
 
 ## Session summary
 
@@ -358,3 +359,28 @@ how open api generates?
 - Compared the routes with the document: 21 routes, 21 documented operations, no mismatch.
 - Pointed out the gap: an endpoint that no feature test calls, or a documented operation whose route was removed,
   wouldn't fail the suite. Offered a test that compares the route list with the document. No code changes.
+
+---
+
+## #13 — 2026-09-30 — Bug report: creating a post with media offers only "picture", not "video"
+
+**Agent:** Claude Code (Claude Opus 5.5), after all plan steps were finished
+
+**Prompt:**
+
+```text
+on creating posts with media i cant select "video" , there only picture provided.
+```
+
+**Outcome:** Fixed the API document. The API itself already accepted every post type as a form.
+
+- Cause: in `docs/openapi.yaml`, the `multipart/form-data` variant of `POST /posts` allowed only `type: picture`, so
+  the form on `/docs` offered nothing else. Video posts were documented as JSON only, although a multipart video
+  post already returned 201.
+- The form variant now allows picture, video and text, with `image`, `video_url` and `text` fields. The link and
+  caption fields start empty (otherwise Swagger UI pre-fills placeholders the API rejects). The description says
+  that videos are links, not uploads, as the brief requires.
+- Checked on the running app: the `/docs` form offers all three types, and the exact payload it sends (unused
+  fields empty) creates video, picture and text posts; a video post without a link gets a 422. The test posts were
+  deleted afterwards.
+- Added a feature test for a video post sent the way the docs form sends it.

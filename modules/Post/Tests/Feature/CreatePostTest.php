@@ -46,6 +46,17 @@ final class CreatePostTest extends TestCase
             ->assertJsonPath('data.video', ['url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'provider' => 'youtube']);
     }
 
+    public function test_publishes_a_video_post_sent_from_the_docs_form(): void
+    {
+        // The form on /docs sends every type as multipart/form-data, with the fields it doesn't use left empty
+        $this->withHeader('Accept', 'application/json')
+            ->post('/api/v1/posts', ['type' => 'video', 'image' => '', 'video_url' => 'https://youtu.be/dQw4w9WgXcQ', 'text' => ''])
+            ->assertCreated()
+            ->assertJsonPath('data.type', 'video')
+            ->assertJsonPath('data.text', null)
+            ->assertJsonPath('data.video', ['url' => 'https://youtu.be/dQw4w9WgXcQ', 'provider' => 'youtube']);
+    }
+
     /**
      * @return array<string, array{array<string, mixed>, string, string}>
      */
