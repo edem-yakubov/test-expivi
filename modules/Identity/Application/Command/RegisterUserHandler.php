@@ -49,7 +49,14 @@ final readonly class RegisterUserHandler
         // Hashing is deliberately slow, so it happens before the transaction opens
         $password = $this->passwords->hash($command->password);
 
-        return $this->transactions->run(function () use ($name, $username, $email, $bio, $password, $command): AccessTokenView {
+        return $this->transactions->run(function () use (
+            $name,
+            $username,
+            $email,
+            $bio,
+            $password,
+            $command
+        ): AccessTokenView {
             if ($this->users->emailIsTaken($email)) {
                 throw EmailAlreadyTaken::create();
             }

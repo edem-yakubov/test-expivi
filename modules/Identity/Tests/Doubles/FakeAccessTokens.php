@@ -16,7 +16,10 @@ final class FakeAccessTokens implements AccessTokens
 
     public function issue(UserId $userId, string $deviceName): IssuedToken
     {
-        return new IssuedToken("token-for-{$userId->value}-on-{$deviceName}", new DateTimeImmutable('2026-10-30 12:00:00'));
+        return new IssuedToken(
+            "token-for-{$userId->value}-on-{$deviceName}",
+            new DateTimeImmutable('2026-10-30 12:00:00'),
+        );
     }
 
     public function revoke(string $tokenId): void

@@ -30,11 +30,18 @@ final readonly class UserController
     /**
      * POST /me/avatar (multipart): 200 with the updated account. The avatar's thumbnails follow in the background.
      */
-    public function changeAvatar(ChangeAvatar $command, ChangeAvatarHandler $change, GetCurrentUserHandler $get, CurrentActor $actor, Request $request): HttpResponse
-    {
+    public function changeAvatar(
+        ChangeAvatar $command,
+        ChangeAvatarHandler $change,
+        GetCurrentUserHandler $get,
+        CurrentActor $actor,
+        Request $request
+    ): HttpResponse {
         $change->handle($command, $actor->id());
 
-        return $get->handle($actor->id())->toResponse($request)->setStatusCode(HttpResponse::HTTP_OK);
+        return $get->handle($actor->id())
+            ->toResponse($request)
+            ->setStatusCode(HttpResponse::HTTP_OK);
     }
 
     /**
@@ -44,7 +51,8 @@ final readonly class UserController
     {
         $handler->handle($actor->id());
 
-        return response()->noContent();
+        return response()
+            ->noContent();
     }
 
     /**

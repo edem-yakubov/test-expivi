@@ -66,7 +66,8 @@ final class RegisterTest extends TestCase
 
     public function test_rejects_an_email_that_is_already_registered(): void
     {
-        UserModel::factory()->create(['email' => 'jane@example.com']);
+        UserModel::factory()
+            ->create(['email' => 'jane@example.com']);
 
         $this->postJson('/api/v1/auth/register', $this->payload(['email' => 'JANE@example.com']))
             ->assertUnprocessable()
@@ -76,7 +77,8 @@ final class RegisterTest extends TestCase
 
     public function test_rejects_a_username_that_is_taken_in_another_case(): void
     {
-        UserModel::factory()->create(['username' => 'jane_doe']);
+        UserModel::factory()
+            ->create(['username' => 'jane_doe']);
 
         $this->postJson('/api/v1/auth/register', $this->payload(['username' => 'Jane_Doe']))
             ->assertUnprocessable()

@@ -14,7 +14,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('images', function (Blueprint $table): void {
-            $table->uuid('id')->primary();
+            $table->uuid('id')
+                ->primary();
             $table->string('owner_type', 20);
             $table->uuid('owner_id');
             $table->string('purpose', 20);
@@ -27,7 +28,9 @@ return new class extends Migration
             $table->index('status');
         });
 
-        DB::statement("ALTER TABLE images ADD CONSTRAINT images_status_check CHECK (status IN ('pending', 'ready', 'failed'))");
+        DB::statement(
+            "ALTER TABLE images ADD CONSTRAINT images_status_check CHECK (status IN ('pending', 'ready', 'failed'))"
+        );
     }
 
     public function down(): void

@@ -34,19 +34,35 @@ final readonly class DatabaseCommentReadModel implements CommentReadModel
 
     public function find(CommentId $commentId, UserId $viewer): ?CommentView
     {
-        $row = $this->baseQuery()->where('comments.id', $commentId->value)->first();
+        $row = $this->baseQuery()
+            ->where('comments.id', $commentId->value)
+            ->first();
 
         return $row instanceof stdClass ? $this->toViews([$row], $viewer)[0] : null;
     }
 
     public function forPost(PostId $postId, ?string $cursor, int $limit, UserId $viewer): CommentPage
     {
-        return $this->page($this->baseQuery()->where('comments.post_id', $postId->value)->orderBy('comments.id'), $cursor, $limit, $viewer);
+        return $this->page(
+            $this->baseQuery()
+                ->where('comments.post_id', $postId->value)
+                ->orderBy('comments.id'),
+            $cursor,
+            $limit,
+            $viewer
+        );
     }
 
     public function byAuthor(UserId $author, ?string $cursor, int $limit, UserId $viewer): CommentPage
     {
-        return $this->page($this->baseQuery()->where('comments.author_id', $author->value)->orderByDesc('comments.id'), $cursor, $limit, $viewer);
+        return $this->page(
+            $this->baseQuery()
+                ->where('comments.author_id', $author->value)
+                ->orderByDesc('comments.id'),
+            $cursor,
+            $limit,
+            $viewer
+        );
     }
 
     private function page(Builder $query, ?string $cursor, int $limit, UserId $viewer): CommentPage
@@ -59,7 +75,8 @@ final readonly class DatabaseCommentReadModel implements CommentReadModel
 
     private function baseQuery(): Builder
     {
-        return $this->database->connection()->table('comments')
+        return $this->database->connection()
+            ->table('comments')
             ->join('users as authors', 'authors.id', '=', 'comments.author_id')
             ->select([
                 'comments.id',

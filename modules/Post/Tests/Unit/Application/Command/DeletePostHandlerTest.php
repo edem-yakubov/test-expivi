@@ -37,10 +37,21 @@ final class DeletePostHandlerTest extends TestCase
     {
         $this->posts = new InMemoryPostRepository;
         $this->events = new SpyEventBus;
-        $this->handler = new DeletePostHandler($this->posts, new ImmediateTransactionManager, $this->events, new FrozenClock, new FakeImageLibrary);
+        $this->handler = new DeletePostHandler(
+            $this->posts,
+            new ImmediateTransactionManager,
+            $this->events,
+            new FrozenClock,
+            new FakeImageLibrary
+        );
 
         $this->author = UserId::generate();
-        $this->post = Post::reconstitute(PostId::generate(), $this->author, new TextContent(PostText::fromString('Hi')), new DateTimeImmutable);
+        $this->post = Post::reconstitute(
+            PostId::generate(),
+            $this->author,
+            new TextContent(PostText::fromString('Hi')),
+            new DateTimeImmutable
+        );
         $this->posts->save($this->post);
     }
 

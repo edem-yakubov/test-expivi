@@ -29,7 +29,8 @@ final class OpenApiContract
         $path = '/'.$route->uri();
 
         try {
-            self::validator()->validate($response, $path, $request->getMethod());
+            self::validator()
+                ->validate($response, $path, $request->getMethod());
         } catch (ValidationException $exception) {
             Assert::fail(sprintf(
                 "%s %s answered %d, which does not match docs/openapi.yaml:\n%s\n\nResponse body:\n%s",
@@ -44,6 +45,7 @@ final class OpenApiContract
 
     private static function validator(): ValidatorInterface
     {
-        return self::$validator ??= ValidatorBuilder::fromYamlFile(base_path('docs/openapi.yaml'))->getValidator();
+        return self::$validator ??= ValidatorBuilder::fromYamlFile(base_path('docs/openapi.yaml'))
+            ->getValidator();
     }
 }

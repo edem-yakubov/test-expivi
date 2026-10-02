@@ -15,7 +15,10 @@ final readonly class DatabasePostDirectory implements PostDirectory
 
     public function authorOf(PostId $postId): ?UserId
     {
-        $authorId = $this->database->connection()->table('posts')->where('id', $postId->value)->value('author_id');
+        $authorId = $this->database->connection()
+            ->table('posts')
+            ->where('id', $postId->value)
+            ->value('author_id');
 
         return is_string($authorId) ? UserId::fromString($authorId) : null;
     }

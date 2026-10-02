@@ -21,7 +21,8 @@ final readonly class EloquentUserRepository implements UserRepository
 
     public function save(User $user): void
     {
-        $model = UserModel::query()->find($user->id->value) ?? new UserModel;
+        $model = UserModel::query()
+            ->find($user->id->value) ?? new UserModel;
         $model->forceFill(UserMapper::toAttributes($user));
 
         try {
@@ -38,25 +39,32 @@ final readonly class EloquentUserRepository implements UserRepository
 
     public function byId(UserId $id): ?User
     {
-        $model = UserModel::query()->find($id->value);
+        $model = UserModel::query()
+            ->find($id->value);
 
         return $model === null ? null : UserMapper::toDomain($model);
     }
 
     public function byEmail(Email $email): ?User
     {
-        $model = UserModel::query()->where('email', $email->value)->first();
+        $model = UserModel::query()
+            ->where('email', $email->value)
+            ->first();
 
         return $model === null ? null : UserMapper::toDomain($model);
     }
 
     public function emailIsTaken(Email $email): bool
     {
-        return UserModel::query()->where('email', $email->value)->exists();
+        return UserModel::query()
+            ->where('email', $email->value)
+            ->exists();
     }
 
     public function usernameIsTaken(Username $username): bool
     {
-        return UserModel::query()->whereRaw('lower(username) = ?', [strtolower($username->value)])->exists();
+        return UserModel::query()
+            ->whereRaw('lower(username) = ?', [strtolower($username->value)])
+            ->exists();
     }
 }

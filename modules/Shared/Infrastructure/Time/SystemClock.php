@@ -15,6 +15,7 @@ final readonly class SystemClock implements Clock
 {
     public function now(): DateTimeImmutable
     {
-        return Carbon::now()->toDateTimeImmutable();
+        return Carbon::now()
+            ->toDateTimeImmutable();
     }
 }

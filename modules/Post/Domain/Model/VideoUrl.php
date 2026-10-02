@@ -28,7 +28,10 @@ final readonly class VideoUrl implements Stringable
         $scheme = parse_url($value, PHP_URL_SCHEME);
         $host = parse_url($value, PHP_URL_HOST);
 
-        if (filter_var($value, FILTER_VALIDATE_URL) === false || ! is_string($scheme) || strtolower($scheme) !== 'https' || ! is_string($host)) {
+        if (filter_var($value, FILTER_VALIDATE_URL) === false
+            || ! is_string($scheme)
+            || strtolower($scheme) !== 'https'
+            || ! is_string($host)) {
             throw InvalidVideoUrl::notHttps();
         }
 

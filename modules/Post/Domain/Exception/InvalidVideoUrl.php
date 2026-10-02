@@ -21,7 +21,10 @@ final class InvalidVideoUrl extends InvariantViolation
 
     public static function tooLong(): self
     {
-        return self::forField('video_url', sprintf('The video URL may not be longer than %d characters.', VideoUrl::MAX_LENGTH));
+        return self::forField(
+            'video_url',
+            sprintf('The video URL may not be longer than %d characters.', VideoUrl::MAX_LENGTH)
+        );
     }
 
     public static function siteNotAllowed(): self

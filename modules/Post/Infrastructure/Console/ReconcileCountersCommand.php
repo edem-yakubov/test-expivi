@@ -20,7 +20,8 @@ final class ReconcileCountersCommand extends Command
 
     public function handle(DatabaseManager $database): int
     {
-        $fixed = $database->connection()->update(<<<'SQL'
+        $fixed = $database->connection()
+            ->update(<<<'SQL'
             UPDATE posts
             SET likes_count = counted.likes, comments_count = counted.comments
             FROM (

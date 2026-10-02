@@ -38,7 +38,13 @@ final class BulkDeletePostsHandlerTest extends TestCase
         $posts->save($mine);
         $posts->save($theirs);
 
-        $result = (new BulkDeletePostsHandler($posts, new ImmediateTransactionManager, $events, new FrozenClock, $images))
+        $result = (new BulkDeletePostsHandler(
+            $posts,
+            new ImmediateTransactionManager,
+            $events,
+            new FrozenClock,
+            $images
+        ))
             ->handle(new BulkDeletePosts([$mine->id->value, $theirs->id->value]), $jane);
 
         $this->assertSame([$mine->id->value], $result->deleted);
@@ -56,7 +62,13 @@ final class BulkDeletePostsHandlerTest extends TestCase
         $repository = new FailingPostRepository([$this->post($jane, new PictureContent(ImageId::generate()))]);
 
         try {
-            (new BulkDeletePostsHandler($repository, new ImmediateTransactionManager, new SpyEventBus, new FrozenClock, $images))
+            (new BulkDeletePostsHandler(
+                $repository,
+                new ImmediateTransactionManager,
+                new SpyEventBus,
+                new FrozenClock,
+                $images
+            ))
                 ->handle(new BulkDeletePosts([PostId::generate()->value]), $jane);
             $this->fail('Expected the database failure to surface.');
         } catch (RuntimeException) {

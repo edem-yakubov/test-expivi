@@ -37,12 +37,25 @@ final class PruneOrphanImagesCommand extends Command
     public function handle(Filesystem $mediaFiles, FilesystemManager $filesystems, Repository $config): int
     {
         $dryRun = (bool) $this->option('dry-run');
-        $cutoff = now()->subMinutes((int) $this->option('grace'));
+        $cutoff = now()
+            ->subMinutes((int) $this->option('grace'));
 
         $orphanImages = ImageModel::query()
             ->where('created_at', '<', $cutoff)
-            ->whereNotExists(fn (Builder $query) => $query->selectRaw('1')->from('post_pictures')->whereColumn('post_pictures.image_id', 'images.id'))
-            ->whereNotExists(fn (Builder $query) => $query->selectRaw('1')->from('users')->whereColumn('users.avatar_image_id', 'images.id'))
+            ->whereNotExists(
+                fn (Builder $query) => $query->selectRaw('1')
+                    ->from(
+                        'post_pictures'
+                    )
+                    ->whereColumn('post_pictures.image_id', 'images.id')
+            )
+            ->whereNotExists(
+                fn (Builder $query) => $query->selectRaw('1')
+                    ->from(
+                        'users'
+                    )
+                    ->whereColumn('users.avatar_image_id', 'images.id')
+            )
             ->pluck('id');
 
         $removedImages = 0;
@@ -51,7 +64,8 @@ final class PruneOrphanImagesCommand extends Command
             try {
                 if (! $dryRun) {
                     // Run the removal right here (files first, then rows) rather than queueing it
-                    RemoveImagesJob::image((string) $imageId)->handle($mediaFiles);
+                    RemoveImagesJob::image((string) $imageId)
+                        ->handle($mediaFiles);
                 }
 
                 $removedImages++;
@@ -61,8 +75,14 @@ final class PruneOrphanImagesCommand extends Command
         }
 
         $disk = $filesystems->disk((string) $config->get('media-library.disk_name'));
-        $folders = array_values(array_filter($disk->directories(), fn (string $folder): bool => preg_match(self::UUID, $folder) === 1));
-        $known = MediaModel::query()->whereKey($folders)->pluck('id')->map(fn (mixed $id): string => (string) $id)->all();
+        $folders = array_values(
+            array_filter($disk->directories(), fn (string $folder): bool => preg_match(self::UUID, $folder) === 1)
+        );
+        $known = MediaModel::query()
+            ->whereKey($folders)
+            ->pluck('id')
+            ->map(fn (mixed $id): string => (string) $id)
+            ->all();
         $strayFolders = array_values(array_diff($folders, $known));
 
         if (! $dryRun) {

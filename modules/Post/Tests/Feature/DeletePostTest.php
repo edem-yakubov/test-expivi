@@ -25,8 +25,11 @@ final class DeletePostTest extends TestCase
     {
         parent::setUp();
 
-        $this->author = UserModel::factory()->create();
-        $this->post = PostModel::factory()->video()->create(['author_id' => $this->author->id]);
+        $this->author = UserModel::factory()
+            ->create();
+        $this->post = PostModel::factory()
+            ->video()
+            ->create(['author_id' => $this->author->id]);
     }
 
     public function test_the_author_deletes_the_post_and_everything_it_owns(): void
@@ -34,11 +37,15 @@ final class DeletePostTest extends TestCase
         Event::fake([PostDeleted::class]);
         Sanctum::actingAs($this->author);
 
-        $this->deleteJson("/api/v1/posts/{$this->post->id}")->assertNoContent();
+        $this->deleteJson("/api/v1/posts/{$this->post->id}")
+            ->assertNoContent();
 
         $this->assertDatabaseMissing('posts', ['id' => $this->post->id]);
         $this->assertDatabaseMissing('post_videos', ['post_id' => $this->post->id]);
-        Event::assertDispatched(PostDeleted::class, fn (PostDeleted $event): bool => $event->postId->value === $this->post->id);
+        Event::assertDispatched(
+            PostDeleted::class,
+            fn (PostDeleted $event): bool => $event->postId->value === $this->post->id
+        );
     }
 
     public function test_another_user_gets_a_403_problem_and_the_post_stays(): void
@@ -69,7 +76,8 @@ final class DeletePostTest extends TestCase
 
     public function test_requires_authentication(): void
     {
-        $this->deleteJson("/api/v1/posts/{$this->post->id}")->assertUnauthorized();
+        $this->deleteJson("/api/v1/posts/{$this->post->id}")
+            ->assertUnauthorized();
 
         $this->assertDatabaseHas('posts', ['id' => $this->post->id]);
     }

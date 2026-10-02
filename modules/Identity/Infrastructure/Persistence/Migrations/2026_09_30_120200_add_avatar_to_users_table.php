@@ -13,7 +13,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table): void {
-            $table->foreignUuid('avatar_image_id')->nullable()->after('bio')->constrained('images')->nullOnDelete();
+            $table->foreignUuid('avatar_image_id')
+                ->nullable()
+                ->after('bio')
+                ->constrained('images')
+                ->nullOnDelete();
         });
     }
 

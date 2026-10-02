@@ -39,18 +39,25 @@ final class SpatieImageLibraryTest extends TestCase
     {
         Queue::fake();
 
-        $stored = $this->app->make(TransactionManager::class)->run(fn () => $this->images->store(
-            UploadedFile::fake()->image('holiday.jpg', 1200, 800),
-            ImageOwner::user(UserId::generate()),
-            ImagePurpose::PostPicture,
-        ));
+        $stored = $this->app->make(TransactionManager::class)
+            ->run(fn () => $this->images->store(
+                UploadedFile::fake()
+                    ->image('holiday.jpg', 1200, 800),
+                ImageOwner::user(UserId::generate()),
+                ImagePurpose::PostPicture,
+            ));
 
         $this->assertSame([1200, 800], [$stored->width, $stored->height]);
-        $this->assertDatabaseHas('images', ['id' => $stored->id->value, 'status' => 'pending', 'purpose' => 'post_picture']);
+        $this->assertDatabaseHas(
+            'images',
+            ['id' => $stored->id->value, 'status' => 'pending', 'purpose' => 'post_picture']
+        );
 
-        $media = MediaModel::query()->sole();
+        $media = MediaModel::query()
+            ->sole();
         $this->assertSame("{$stored->id->value}.jpg", $media->file_name, 'The uploader\'s file name must not be kept.');
-        Storage::disk('public')->assertExists("{$media->id}/{$media->file_name}");
+        Storage::disk('public')
+            ->assertExists("{$media->id}/{$media->file_name}");
         Queue::assertPushed(PerformImageConversionsJob::class);
 
         $view = $this->images->views([$stored->id])[$stored->id->value];
@@ -62,11 +69,13 @@ final class SpatieImageLibraryTest extends TestCase
     public function test_generates_webp_thumbnails_and_becomes_ready(): void
     {
         // The sync queue runs the conversion job right after the commit
-        $stored = $this->app->make(TransactionManager::class)->run(fn () => $this->images->store(
-            UploadedFile::fake()->image('holiday.png', 2000, 1000),
-            ImageOwner::user(UserId::generate()),
-            ImagePurpose::PostPicture,
-        ));
+        $stored = $this->app->make(TransactionManager::class)
+            ->run(fn () => $this->images->store(
+                UploadedFile::fake()
+                    ->image('holiday.png', 2000, 1000),
+                ImageOwner::user(UserId::generate()),
+                ImagePurpose::PostPicture,
+            ));
 
         $view = $this->images->views([$stored->id])[$stored->id->value];
         $this->assertSame('ready', $view->status);
@@ -74,35 +83,55 @@ final class SpatieImageLibraryTest extends TestCase
         $this->assertStringEndsWith('-small.webp', $view->thumbnails->small);
         $this->assertStringEndsWith('-medium.webp', $view->thumbnails->medium);
 
-        $media = MediaModel::query()->sole();
-        Storage::disk('public')->assertExists("{$media->id}/conversions/{$stored->id->value}-small.webp");
-        [$width, $height] = getimagesize(Storage::disk('public')->path("{$media->id}/conversions/{$stored->id->value}-small.webp")) ?: [0, 0];
+        $media = MediaModel::query()
+            ->sole();
+        Storage::disk('public')
+            ->assertExists("{$media->id}/conversions/{$stored->id->value}-small.webp");
+        [$width, $height] = getimagesize(
+            Storage::disk('public')
+                ->path("{$media->id}/conversions/{$stored->id->value}-small.webp")
+        ) ?: [
+            0,
+            0,
+        ];
         $this->assertSame([480, 240], [$width, $height], 'Pictures keep their aspect ratio and fit in 480×480.');
     }
 
     public function test_avatars_get_square_thumbnails(): void
     {
-        $stored = $this->app->make(TransactionManager::class)->run(fn () => $this->images->store(
-            UploadedFile::fake()->image('me.jpg', 900, 600),
-            ImageOwner::user(UserId::generate()),
-            ImagePurpose::Avatar,
-        ));
+        $stored = $this->app->make(TransactionManager::class)
+            ->run(fn () => $this->images->store(
+                UploadedFile::fake()
+                    ->image('me.jpg', 900, 600),
+                ImageOwner::user(UserId::generate()),
+                ImagePurpose::Avatar,
+            ));
 
-        $media = MediaModel::query()->sole();
-        [$width, $height] = getimagesize(Storage::disk('public')->path("{$media->id}/conversions/{$stored->id->value}-small.webp")) ?: [0, 0];
+        $media = MediaModel::query()
+            ->sole();
+        [$width, $height] = getimagesize(
+            Storage::disk('public')
+                ->path("{$media->id}/conversions/{$stored->id->value}-small.webp")
+        ) ?: [
+            0,
+            0,
+        ];
         $this->assertSame([96, 96], [$width, $height]);
     }
 
     public function test_an_image_whose_processing_keeps_failing_ends_up_failed_and_can_be_retried(): void
     {
         $queue = Queue::fake();
-        $stored = $this->app->make(TransactionManager::class)->run(fn () => $this->images->store(
-            UploadedFile::fake()->image('broken.jpg', 800, 600),
-            ImageOwner::user(UserId::generate()),
-            ImagePurpose::PostPicture,
-        ));
+        $stored = $this->app->make(TransactionManager::class)
+            ->run(fn () => $this->images->store(
+                UploadedFile::fake()
+                    ->image('broken.jpg', 800, 600),
+                ImageOwner::user(UserId::generate()),
+                ImagePurpose::PostPicture,
+            ));
 
-        $job = $queue->pushed(PerformImageConversionsJob::class)->first();
+        $job = $queue->pushed(PerformImageConversionsJob::class)
+            ->first();
         $this->assertInstanceOf(PerformImageConversionsJob::class, $job);
         $this->assertSame(3, $job->tries);
         $this->assertSame([10, 60], $job->backoff());
@@ -125,13 +154,16 @@ final class SpatieImageLibraryTest extends TestCase
     public function test_a_successful_conversion_marks_the_image_ready(): void
     {
         $queue = Queue::fake();
-        $stored = $this->app->make(TransactionManager::class)->run(fn () => $this->images->store(
-            UploadedFile::fake()->image('ok.jpg', 800, 600),
-            ImageOwner::user(UserId::generate()),
-            ImagePurpose::PostPicture,
-        ));
+        $stored = $this->app->make(TransactionManager::class)
+            ->run(fn () => $this->images->store(
+                UploadedFile::fake()
+                    ->image('ok.jpg', 800, 600),
+                ImageOwner::user(UserId::generate()),
+                ImagePurpose::PostPicture,
+            ));
 
-        $job = $queue->pushed(PerformImageConversionsJob::class)->first();
+        $job = $queue->pushed(PerformImageConversionsJob::class)
+            ->first();
         $this->assertInstanceOf(PerformImageConversionsJob::class, $job);
         $job->handle($this->app->make(FileManipulator::class));
 
@@ -141,21 +173,28 @@ final class SpatieImageLibraryTest extends TestCase
     public function test_removal_deletes_files_and_rows_only_after_the_transaction_commits(): void
     {
         $owner = ImageOwner::user(UserId::generate());
-        $stored = $this->app->make(TransactionManager::class)->run(fn () => $this->images->store(
-            UploadedFile::fake()->image('bye.jpg', 800, 600),
-            $owner,
-            ImagePurpose::PostPicture,
-        ));
-        $media = MediaModel::query()->sole();
+        $stored = $this->app->make(TransactionManager::class)
+            ->run(fn () => $this->images->store(
+                UploadedFile::fake()
+                    ->image('bye.jpg', 800, 600),
+                $owner,
+                ImagePurpose::PostPicture,
+            ));
+        $media = MediaModel::query()
+            ->sole();
 
-        $this->app->make(TransactionManager::class)->run(function () use ($owner, $media): void {
-            $this->images->removeAllOf($owner);
+        $this->app->make(TransactionManager::class)
+            ->run(function () use ($owner, $media): void {
+                $this->images->removeAllOf($owner);
 
-            Storage::disk('public')->assertExists("{$media->id}/{$media->file_name}");
-        });
+                Storage::disk('public')
+                    ->assertExists("{$media->id}/{$media->file_name}");
+            });
 
-        Storage::disk('public')->assertMissing("{$media->id}/{$media->file_name}");
-        Storage::disk('public')->assertMissing("{$media->id}/conversions");
+        Storage::disk('public')
+            ->assertMissing("{$media->id}/{$media->file_name}");
+        Storage::disk('public')
+            ->assertMissing("{$media->id}/conversions");
         $this->assertDatabaseMissing('images', ['id' => $stored->id->value]);
         $this->assertDatabaseCount('media', 0);
     }
@@ -164,24 +203,29 @@ final class SpatieImageLibraryTest extends TestCase
     {
         // Real sync queue (not Queue::fake, which ignores afterCommit): the job would run right after a commit
         $owner = ImageOwner::user(UserId::generate());
-        $this->app->make(TransactionManager::class)->run(fn () => $this->images->store(
-            UploadedFile::fake()->image('stay.jpg', 800, 600),
-            $owner,
-            ImagePurpose::PostPicture,
-        ));
-        $media = MediaModel::query()->sole();
+        $this->app->make(TransactionManager::class)
+            ->run(fn () => $this->images->store(
+                UploadedFile::fake()
+                    ->image('stay.jpg', 800, 600),
+                $owner,
+                ImagePurpose::PostPicture,
+            ));
+        $media = MediaModel::query()
+            ->sole();
 
         try {
-            $this->app->make(TransactionManager::class)->run(function () use ($owner): never {
-                $this->images->removeAllOf($owner);
+            $this->app->make(TransactionManager::class)
+                ->run(function () use ($owner): never {
+                    $this->images->removeAllOf($owner);
 
-                throw new RuntimeException('the deletion failed');
-            });
+                    throw new RuntimeException('the deletion failed');
+                });
         } catch (RuntimeException) {
             // expected
         }
 
-        Storage::disk('public')->assertExists("{$media->id}/{$media->file_name}");
+        Storage::disk('public')
+            ->assertExists("{$media->id}/{$media->file_name}");
         $this->assertSame(1, ImageModel::query()->count());
     }
 }

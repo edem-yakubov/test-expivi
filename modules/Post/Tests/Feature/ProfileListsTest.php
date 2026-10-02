@@ -25,8 +25,10 @@ final class ProfileListsTest extends TestCase
     {
         parent::setUp();
 
-        $this->jane = UserModel::factory()->create();
-        $this->john = UserModel::factory()->create();
+        $this->jane = UserModel::factory()
+            ->create();
+        $this->john = UserModel::factory()
+            ->create();
         Sanctum::actingAs($this->john);
     }
 
@@ -36,7 +38,8 @@ final class ProfileListsTest extends TestCase
         $newer = $this->postAt(2, $this->jane);
         $this->postAt(3, $this->john);
 
-        $response = $this->getJson("/api/v1/users/{$this->jane->id}/posts")->assertOk();
+        $response = $this->getJson("/api/v1/users/{$this->jane->id}/posts")
+            ->assertOk();
 
         $this->assertSame([$newer->id, $older->id], array_column($response->json('data'), 'id'));
     }
@@ -47,8 +50,11 @@ final class ProfileListsTest extends TestCase
             $this->postAt($i, $this->jane);
         }
 
-        $first = $this->getJson("/api/v1/users/{$this->jane->id}/posts?limit=2")->assertJsonCount(2, 'data');
-        $this->getJson("/api/v1/users/{$this->jane->id}/posts?limit=2&cursor=".urlencode((string) $first->json('meta.next_cursor')))
+        $first = $this->getJson("/api/v1/users/{$this->jane->id}/posts?limit=2")
+            ->assertJsonCount(2, 'data');
+        $this->getJson(
+            "/api/v1/users/{$this->jane->id}/posts?limit=2&cursor=".urlencode((string) $first->json('meta.next_cursor'))
+        )
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('meta.next_cursor', null);
     }
@@ -63,7 +69,8 @@ final class ProfileListsTest extends TestCase
         usleep(2_000);
         $this->putJson("/api/v1/posts/{$oldPost->id}/like");
 
-        $response = $this->getJson("/api/v1/users/{$this->jane->id}/liked-posts")->assertOk();
+        $response = $this->getJson("/api/v1/users/{$this->jane->id}/liked-posts")
+            ->assertOk();
 
         $this->assertSame([$oldPost->id, $newPost->id], array_column($response->json('data'), 'id'));
         $this->assertTrue($response->json('data.0.viewer.has_liked'));
@@ -95,9 +102,13 @@ final class ProfileListsTest extends TestCase
 
     private function postAt(int $offsetMilliseconds, UserModel $author): PostModel
     {
-        return PostModel::factory()->create([
-            'id' => (string) Str::uuid7(CarbonImmutable::parse('2026-09-30 12:00:00')->addMilliseconds($offsetMilliseconds)),
-            'author_id' => $author->id,
-        ]);
+        return PostModel::factory()
+            ->create([
+                'id' => (string) Str::uuid7(
+                    CarbonImmutable::parse('2026-09-30 12:00:00')
+                        ->addMilliseconds($offsetMilliseconds)
+                ),
+                'author_id' => $author->id,
+            ]);
     }
 }

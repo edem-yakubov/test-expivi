@@ -23,7 +23,8 @@ final class PollTest extends TestCase
     {
         parent::setUp();
 
-        $this->author = UserModel::factory()->create();
+        $this->author = UserModel::factory()
+            ->create();
         Sanctum::actingAs(UserModel::factory()->create());
     }
 
@@ -44,7 +45,8 @@ final class PollTest extends TestCase
 
     public function test_when_nothing_was_published_the_cache_answers_without_querying_the_database(): void
     {
-        $id = (string) $this->postJson('/api/v1/posts', ['type' => 'text', 'text' => 'latest'])->json('data.id');
+        $id = (string) $this->postJson('/api/v1/posts', ['type' => 'text', 'text' => 'latest'])
+            ->json('data.id');
 
         DB::enableQueryLog();
         $this->getJson("/api/v1/posts/poll?after={$id}")
@@ -59,7 +61,8 @@ final class PollTest extends TestCase
         // A's id is taken first, but B's transaction commits first; the client already saw B
         $idOfA = (string) Str::uuid7(CarbonImmutable::parse('2026-09-30 12:00:00'));
         $b = $this->postAt(300);
-        $a = PostModel::factory()->create(['id' => $idOfA, 'author_id' => $this->author->id]);
+        $a = PostModel::factory()
+            ->create(['id' => $idOfA, 'author_id' => $this->author->id]);
 
         $this->getJson("/api/v1/posts/poll?after={$b->id}")
             ->assertOk()
@@ -84,7 +87,9 @@ final class PollTest extends TestCase
     {
         $post = $this->postAt(0);
 
-        $this->getJson('/api/v1/posts/poll')->assertOk()->assertJsonPath('data.0.id', $post->id);
+        $this->getJson('/api/v1/posts/poll')
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $post->id);
     }
 
     public function test_rejects_an_after_that_is_not_a_uuid(): void
@@ -96,16 +101,23 @@ final class PollTest extends TestCase
 
     public function test_requires_authentication(): void
     {
-        $this->app->make('auth')->forgetGuards();
+        $this->app->make('auth')
+            ->forgetGuards();
 
-        $this->withHeader('Authorization', 'Bearer invalid')->getJson('/api/v1/posts/poll')->assertUnauthorized();
+        $this->withHeader('Authorization', 'Bearer invalid')
+            ->getJson('/api/v1/posts/poll')
+            ->assertUnauthorized();
     }
 
     private function postAt(int $offsetMilliseconds): PostModel
     {
-        return PostModel::factory()->create([
-            'id' => (string) Str::uuid7(CarbonImmutable::parse('2026-09-30 12:00:00')->addMilliseconds($offsetMilliseconds)),
-            'author_id' => $this->author->id,
-        ]);
+        return PostModel::factory()
+            ->create([
+                'id' => (string) Str::uuid7(
+                    CarbonImmutable::parse('2026-09-30 12:00:00')
+                        ->addMilliseconds($offsetMilliseconds)
+                ),
+                'author_id' => $this->author->id,
+            ]);
     }
 }

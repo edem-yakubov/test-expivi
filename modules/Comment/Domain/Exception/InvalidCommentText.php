@@ -16,6 +16,9 @@ final class InvalidCommentText extends InvariantViolation
 
     public static function tooLong(): self
     {
-        return self::forField('text', sprintf('The comment may not be longer than %d characters.', CommentText::MAX_LENGTH));
+        return self::forField(
+            'text',
+            sprintf('The comment may not be longer than %d characters.', CommentText::MAX_LENGTH)
+        );
     }
 }

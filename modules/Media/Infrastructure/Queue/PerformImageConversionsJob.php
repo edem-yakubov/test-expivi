@@ -34,14 +34,18 @@ final class PerformImageConversionsJob extends PerformConversionsJob
     {
         parent::handle($fileManipulator);
 
-        Container::getInstance()->make(RecordProcessingResultHandler::class)->succeeded($this->imageId());
+        Container::getInstance()
+            ->make(RecordProcessingResultHandler::class)
+            ->succeeded($this->imageId());
 
         return true;
     }
 
     public function failed(Throwable $exception): void
     {
-        Container::getInstance()->make(RecordProcessingResultHandler::class)->failed($this->imageId());
+        Container::getInstance()
+            ->make(RecordProcessingResultHandler::class)
+            ->failed($this->imageId());
 
         Log::warning('Image processing failed after all retries.', [
             'image_id' => $this->imageId()->value,

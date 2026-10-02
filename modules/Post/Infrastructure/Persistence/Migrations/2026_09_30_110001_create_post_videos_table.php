@@ -12,9 +12,13 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('post_videos', function (Blueprint $table): void {
-            $table->foreignUuid('post_id')->primary()->constrained('posts')->cascadeOnDelete();
+            $table->foreignUuid('post_id')
+                ->primary()
+                ->constrained('posts')
+                ->cascadeOnDelete();
             $table->string('url', 2048);
-            $table->string('provider', 20)->nullable();
+            $table->string('provider', 20)
+                ->nullable();
         });
     }
 

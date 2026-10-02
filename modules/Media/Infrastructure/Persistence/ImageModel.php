@@ -48,17 +48,29 @@ final class ImageModel extends Model implements HasMedia
     public function registerMediaConversions(?Media $media = null): void
     {
         if ($media?->collection_name === ImagePurpose::Avatar->value) {
-            $this->addMediaConversion('small')->performOnCollections(ImagePurpose::Avatar->value)->nonOptimized()
-                ->fit(Fit::Crop, 96, 96)->format('webp');
-            $this->addMediaConversion('medium')->performOnCollections(ImagePurpose::Avatar->value)->nonOptimized()
-                ->fit(Fit::Crop, 400, 400)->format('webp');
+            $this->addMediaConversion('small')
+                ->performOnCollections(ImagePurpose::Avatar->value)
+                ->nonOptimized()
+                ->fit(Fit::Crop, 96, 96)
+                ->format('webp');
+            $this->addMediaConversion('medium')
+                ->performOnCollections(ImagePurpose::Avatar->value)
+                ->nonOptimized()
+                ->fit(Fit::Crop, 400, 400)
+                ->format('webp');
 
             return;
         }
 
-        $this->addMediaConversion('small')->performOnCollections(ImagePurpose::PostPicture->value)->nonOptimized()
-            ->fit(Fit::Max, 480, 480)->format('webp');
-        $this->addMediaConversion('medium')->performOnCollections(ImagePurpose::PostPicture->value)->nonOptimized()
-            ->fit(Fit::Max, 1280, 1280)->format('webp');
+        $this->addMediaConversion('small')
+            ->performOnCollections(ImagePurpose::PostPicture->value)
+            ->nonOptimized()
+            ->fit(Fit::Max, 480, 480)
+            ->format('webp');
+        $this->addMediaConversion('medium')
+            ->performOnCollections(ImagePurpose::PostPicture->value)
+            ->nonOptimized()
+            ->fit(Fit::Max, 1280, 1280)
+            ->format('webp');
     }
 }

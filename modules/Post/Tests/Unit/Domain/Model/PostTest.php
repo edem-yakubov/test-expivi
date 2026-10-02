@@ -33,7 +33,8 @@ final class PostTest extends TestCase
 
     public function test_publishing_records_a_post_published_event_with_the_type(): void
     {
-        $video = new VideoContent(VideoUrl::fromString('https://youtu.be/x', new AllowedVideoHosts([])), PostText::fromString('Look'));
+        $url = VideoUrl::fromString('https://youtu.be/x', new AllowedVideoHosts([]));
+        $video = new VideoContent($url, PostText::fromString('Look'));
 
         $post = Post::publish(PostId::generate(), $this->author, $video, $this->now);
 
@@ -73,6 +74,11 @@ final class PostTest extends TestCase
 
     private function textPost(): Post
     {
-        return Post::reconstitute(PostId::generate(), $this->author, new TextContent(PostText::fromString('Hi')), $this->now);
+        return Post::reconstitute(
+            PostId::generate(),
+            $this->author,
+            new TextContent(PostText::fromString('Hi')),
+            $this->now
+        );
     }
 }

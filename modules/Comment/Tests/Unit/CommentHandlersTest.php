@@ -72,7 +72,14 @@ final class CommentHandlersTest extends TestCase
     {
         $this->expectException(PostNotFound::class);
 
-        (new PlaceCommentHandler($this->comments, new FakePostDirectory, $this->counters, new ImmediateTransactionManager, $this->events, new FrozenClock))
+        (new PlaceCommentHandler(
+            $this->comments,
+            new FakePostDirectory,
+            $this->counters,
+            new ImmediateTransactionManager,
+            $this->events,
+            new FrozenClock
+        ))
             ->handle(PostId::generate(), new PlaceComment('Hi'), $this->commenter);
     }
 
@@ -80,7 +87,8 @@ final class CommentHandlersTest extends TestCase
     {
         $this->place($this->commenter, 'Great post!');
 
-        $this->notifyHandler()->handle($this->placedEvent());
+        $this->notifyHandler()
+            ->handle($this->placedEvent());
 
         $this->assertCount(1, $this->notifier->sent);
         $notice = $this->notifier->sent[0];
@@ -93,7 +101,8 @@ final class CommentHandlersTest extends TestCase
     {
         $this->place($this->postAuthor);
 
-        $this->notifyHandler()->handle($this->placedEvent());
+        $this->notifyHandler()
+            ->handle($this->placedEvent());
 
         $this->assertSame([], $this->notifier->sent);
     }
@@ -101,9 +110,11 @@ final class CommentHandlersTest extends TestCase
     public function test_nobody_is_emailed_about_a_comment_deleted_before_the_job_ran(): void
     {
         $id = $this->place($this->commenter);
-        $this->deleteHandler()->handle($id, $this->commenter);
+        $this->deleteHandler()
+            ->handle($id, $this->commenter);
 
-        $this->notifyHandler()->handle($this->placedEvent());
+        $this->notifyHandler()
+            ->handle($this->placedEvent());
 
         $this->assertSame([], $this->notifier->sent);
     }
@@ -113,13 +124,15 @@ final class CommentHandlersTest extends TestCase
         $id = $this->place($this->commenter);
 
         try {
-            $this->deleteHandler()->handle($id, $this->postAuthor);
+            $this->deleteHandler()
+                ->handle($id, $this->postAuthor);
             $this->fail('Expected NotCommentAuthor: the post author is not the comment author.');
         } catch (NotCommentAuthor) {
             $this->assertNotNull($this->comments->byId($id));
         }
 
-        $this->deleteHandler()->handle($id, $this->commenter);
+        $this->deleteHandler()
+            ->handle($id, $this->commenter);
         $this->assertNull($this->comments->byId($id));
         $this->assertSame(0, $this->counters->comments[$this->post->value]);
     }
@@ -128,7 +141,8 @@ final class CommentHandlersTest extends TestCase
     {
         $this->expectException(CommentNotFound::class);
 
-        $this->deleteHandler()->handle(CommentId::generate(), $this->commenter);
+        $this->deleteHandler()
+            ->handle(CommentId::generate(), $this->commenter);
     }
 
     private function place(UserId $author, string $text = 'Hi'): CommentId
@@ -136,7 +150,16 @@ final class CommentHandlersTest extends TestCase
         $posts = new FakePostDirectory;
         $posts->add($this->post, $this->postAuthor);
 
-        return (new PlaceCommentHandler($this->comments, $posts, $this->counters, new ImmediateTransactionManager, $this->events, new FrozenClock(new DateTimeImmutable)))
+        return (new PlaceCommentHandler(
+            $this->comments,
+            $posts,
+            $this->counters,
+            new ImmediateTransactionManager,
+            $this->events,
+            new FrozenClock(
+                new DateTimeImmutable
+            )
+        ))
             ->handle($this->post, new PlaceComment($text), $author);
     }
 
@@ -150,7 +173,13 @@ final class CommentHandlersTest extends TestCase
 
     private function deleteHandler(): DeleteCommentHandler
     {
-        return new DeleteCommentHandler($this->comments, $this->counters, new ImmediateTransactionManager, new SpyEventBus, new FrozenClock);
+        return new DeleteCommentHandler(
+            $this->comments,
+            $this->counters,
+            new ImmediateTransactionManager,
+            new SpyEventBus,
+            new FrozenClock
+        );
     }
 
     private function notifyHandler(): NotifyPostAuthorHandler

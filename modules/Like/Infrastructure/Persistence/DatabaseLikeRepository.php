@@ -21,16 +21,20 @@ final readonly class DatabaseLikeRepository implements LikeRepository
     public function add(Like $like): bool
     {
         try {
-            // INSERT ... ON CONFLICT DO NOTHING: a concurrent duplicate waits for the first insert and then inserts nothing
-            $inserted = $this->database->connection()->table('likes')->insertOrIgnore([
-                'id' => $like->id->value,
-                'post_id' => $like->postId->value,
-                'user_id' => $like->userId->value,
-                'created_at' => $like->likedAt,
-            ]);
+            // INSERT ... ON CONFLICT DO NOTHING: a concurrent duplicate waits for the first insert and then
+            // inserts nothing
+            $inserted = $this->database->connection()
+                ->table('likes')
+                ->insertOrIgnore([
+                    'id' => $like->id->value,
+                    'post_id' => $like->postId->value,
+                    'user_id' => $like->userId->value,
+                    'created_at' => $like->likedAt,
+                ]);
         } catch (QueryException $exception) {
             // The post was deleted between the existence check and the insert
-            if ($exception->getCode() === self::FOREIGN_KEY_VIOLATION && str_contains($exception->getMessage(), 'likes_post_id_foreign')) {
+            if ($exception->getCode() === self::FOREIGN_KEY_VIOLATION
+                && str_contains($exception->getMessage(), 'likes_post_id_foreign')) {
                 throw PostNotFound::create();
             }
 
@@ -42,7 +46,8 @@ final readonly class DatabaseLikeRepository implements LikeRepository
 
     public function remove(PostId $postId, UserId $userId): bool
     {
-        return $this->database->connection()->table('likes')
+        return $this->database->connection()
+            ->table('likes')
             ->where('post_id', $postId->value)
             ->where('user_id', $userId->value)
             ->delete() === 1;

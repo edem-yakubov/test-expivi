@@ -28,8 +28,10 @@ final class TimelineTest extends TestCase
     {
         parent::setUp();
 
-        $this->viewer = UserModel::factory()->create();
-        $this->author = UserModel::factory()->create();
+        $this->viewer = UserModel::factory()
+            ->create();
+        $this->author = UserModel::factory()
+            ->create();
         Sanctum::actingAs($this->viewer);
     }
 
@@ -57,7 +59,8 @@ final class TimelineTest extends TestCase
         $pages = 0;
 
         do {
-            $response = $this->getJson('/api/v1/posts?limit=10'.($cursor === null ? '' : '&cursor='.urlencode($cursor)))->assertOk();
+            $response = $this->getJson('/api/v1/posts?limit=10'.($cursor === null ? '' : '&cursor='.urlencode($cursor)))
+                ->assertOk();
             $seen = [...$seen, ...array_column($response->json('data'), 'id')];
             $cursor = $response->json('meta.next_cursor');
             $pages++;
@@ -77,15 +80,21 @@ final class TimelineTest extends TestCase
         $this->postAt(100, ['text' => 'published meanwhile']);
         $second = $this->getJson('/api/v1/posts?limit=3&cursor='.urlencode((string) $first->json('meta.next_cursor')));
 
-        $this->assertEmpty(array_intersect(array_column($first->json('data'), 'id'), array_column($second->json('data'), 'id')));
+        $this->assertEmpty(
+            array_intersect(array_column($first->json('data'), 'id'), array_column($second->json('data'), 'id'))
+        );
         $this->assertCount(3, $second->json('data'));
         $this->assertNull($second->json('meta.next_cursor'));
     }
 
     public function test_rejects_invalid_page_sizes(): void
     {
-        $this->getJson('/api/v1/posts?limit=0')->assertUnprocessable()->assertJsonValidationErrors(['limit']);
-        $this->getJson('/api/v1/posts?limit=51')->assertUnprocessable()->assertJsonValidationErrors(['limit']);
+        $this->getJson('/api/v1/posts?limit=0')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['limit']);
+        $this->getJson('/api/v1/posts?limit=51')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['limit']);
     }
 
     public function test_search_matches_text_containing_the_query_in_any_case(): void
@@ -122,7 +131,8 @@ final class TimelineTest extends TestCase
         Queue::fake();
         Sanctum::actingAs($this->author);
         foreach (range(1, 3) as $i) {
-            $this->withHeader('Accept', 'application/json')->post('/api/v1/posts', ['type' => 'picture', 'image' => UploadedFile::fake()->image("p{$i}.jpg")]);
+            $this->withHeader('Accept', 'application/json')
+                ->post('/api/v1/posts', ['type' => 'picture', 'image' => UploadedFile::fake()->image("p{$i}.jpg")]);
         }
         foreach (range(1, 17) as $i) {
             $this->postAt($i);
@@ -130,7 +140,9 @@ final class TimelineTest extends TestCase
         Sanctum::actingAs($this->viewer);
 
         DB::enableQueryLog();
-        $this->getJson('/api/v1/posts')->assertOk()->assertJsonCount(20, 'data');
+        $this->getJson('/api/v1/posts')
+            ->assertOk()
+            ->assertJsonCount(20, 'data');
 
         // posts with authors, type rows and the viewer's likes; then images; then their media files
         $this->assertCount(3, DB::getQueryLog());
@@ -138,9 +150,12 @@ final class TimelineTest extends TestCase
 
     public function test_requires_authentication(): void
     {
-        $this->app->make('auth')->forgetGuards();
+        $this->app->make('auth')
+            ->forgetGuards();
 
-        $this->withHeader('Authorization', 'Bearer invalid')->getJson('/api/v1/posts')->assertUnauthorized();
+        $this->withHeader('Authorization', 'Bearer invalid')
+            ->getJson('/api/v1/posts')
+            ->assertUnauthorized();
     }
 
     /**
@@ -150,11 +165,15 @@ final class TimelineTest extends TestCase
      */
     private function postAt(int $offsetMilliseconds, array $attributes = []): PostModel
     {
-        return PostModel::factory()->create([
-            'id' => (string) Str::uuid7(CarbonImmutable::parse('2026-09-30 12:00:00')->addMilliseconds($offsetMilliseconds)),
-            'author_id' => $this->author->id,
-            ...$attributes,
-        ]);
+        return PostModel::factory()
+            ->create([
+                'id' => (string) Str::uuid7(
+                    CarbonImmutable::parse('2026-09-30 12:00:00')
+                        ->addMilliseconds($offsetMilliseconds)
+                ),
+                'author_id' => $this->author->id,
+                ...$attributes,
+            ]);
     }
 
     /**

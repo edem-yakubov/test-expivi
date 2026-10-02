@@ -13,8 +13,13 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('post_pictures', function (Blueprint $table): void {
-            $table->foreignUuid('post_id')->primary()->constrained('posts')->cascadeOnDelete();
-            $table->foreignUuid('image_id')->constrained('images')->restrictOnDelete();
+            $table->foreignUuid('post_id')
+                ->primary()
+                ->constrained('posts')
+                ->cascadeOnDelete();
+            $table->foreignUuid('image_id')
+                ->constrained('images')
+                ->restrictOnDelete();
         });
     }
 

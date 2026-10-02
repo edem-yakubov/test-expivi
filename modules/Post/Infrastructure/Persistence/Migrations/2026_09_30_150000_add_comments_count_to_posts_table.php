@@ -13,7 +13,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('posts', function (Blueprint $table): void {
-            $table->integer('comments_count')->default(0)->after('likes_count');
+            $table->integer('comments_count')
+                ->default(0)
+                ->after('likes_count');
         });
 
         DB::statement('ALTER TABLE posts ADD CONSTRAINT posts_comments_count_not_negative CHECK (comments_count >= 0)');

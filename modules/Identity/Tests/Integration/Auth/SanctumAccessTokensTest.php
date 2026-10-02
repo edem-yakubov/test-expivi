@@ -19,13 +19,16 @@ final class SanctumAccessTokensTest extends TestCase
     public function test_issued_tokens_identify_the_user_and_expire_after_the_configured_lifetime(): void
     {
         $this->travelTo('2026-09-30 12:00:00');
-        $user = UserModel::factory()->create();
+        $user = UserModel::factory()
+            ->create();
 
-        $issued = $this->app->make(AccessTokens::class)->issue(UserId::fromString($user->id), 'iphone');
+        $issued = $this->app->make(AccessTokens::class)
+            ->issue(UserId::fromString($user->id), 'iphone');
 
         $token = Sanctum::$personalAccessTokenModel::findToken($issued->plainTextToken);
         $this->assertInstanceOf(PersonalAccessToken::class, $token);
-        $this->assertTrue(UserId::fromString((string) $token->getKey())->equals(UserId::fromString(explode('|', $issued->plainTextToken)[0])));
+        $tokenKey = UserId::fromString((string) $token->getKey());
+        $this->assertTrue($tokenKey->equals(UserId::fromString(explode('|', $issued->plainTextToken)[0])));
         $this->assertSame($user->id, $token->tokenable_id);
         $this->assertSame('user', $token->tokenable_type);
         $this->assertSame('iphone', $token->name);
@@ -34,7 +37,8 @@ final class SanctumAccessTokensTest extends TestCase
 
     public function test_revoked_tokens_no_longer_exist(): void
     {
-        $user = UserModel::factory()->create();
+        $user = UserModel::factory()
+            ->create();
         $tokens = $this->app->make(AccessTokens::class);
         $issued = $tokens->issue(UserId::fromString($user->id), 'iphone');
         $tokenId = explode('|', $issued->plainTextToken)[0];

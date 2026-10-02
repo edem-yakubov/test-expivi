@@ -40,9 +40,12 @@ final class CreatePost extends Data
         public string $type,
         #[RequiredIf('type', PostType::Text), Max(PostText::MAX_LENGTH)]
         public ?string $text,
-        #[RequiredIf('type', PostType::Video), ProhibitedUnless('type', PostType::Video), Url('https'), Max(VideoUrl::MAX_LENGTH)]
+        #[RequiredIf('type', PostType::Video), ProhibitedUnless('type', PostType::Video)]
+        #[Url('https'), Max(VideoUrl::MAX_LENGTH)]
         public ?string $videoUrl,
-        #[RequiredIf('type', PostType::Picture), ProhibitedUnless('type', PostType::Picture), File, Mimes('jpg', 'png', 'webp'), Max(self::MAX_IMAGE_KILOBYTES), Dimensions(maxWidth: self::MAX_IMAGE_PIXELS, maxHeight: self::MAX_IMAGE_PIXELS)]
+        #[RequiredIf('type', PostType::Picture), ProhibitedUnless('type', PostType::Picture)]
+        #[File, Mimes('jpg', 'png', 'webp'), Max(self::MAX_IMAGE_KILOBYTES)]
+        #[Dimensions(maxWidth: self::MAX_IMAGE_PIXELS, maxHeight: self::MAX_IMAGE_PIXELS)]
         public ?UploadedFile $image,
     ) {}
 

@@ -14,21 +14,27 @@ final readonly class EloquentPostRepository implements PostRepository
 {
     public function save(Post $post): void
     {
-        $model = PostModel::query()->find($post->id->value) ?? new PostModel;
-        $model->fill(PostMapper::toPostAttributes($post))->save();
+        $model = PostModel::query()
+            ->find($post->id->value) ?? new PostModel;
+        $model->fill(PostMapper::toPostAttributes($post))
+            ->save();
 
         if ($post->content instanceof VideoContent) {
-            PostVideoModel::query()->updateOrCreate(['post_id' => $post->id->value], PostMapper::toVideoAttributes($post->content));
+            PostVideoModel::query()
+                ->updateOrCreate(['post_id' => $post->id->value], PostMapper::toVideoAttributes($post->content));
         }
 
         if ($post->content instanceof PictureContent) {
-            PostPictureModel::query()->updateOrCreate(['post_id' => $post->id->value], PostMapper::toPictureAttributes($post->content));
+            PostPictureModel::query()
+                ->updateOrCreate(['post_id' => $post->id->value], PostMapper::toPictureAttributes($post->content));
         }
     }
 
     public function byId(PostId $id): ?Post
     {
-        $model = PostModel::query()->with(['video', 'picture'])->find($id->value);
+        $model = PostModel::query()
+            ->with(['video', 'picture'])
+            ->find($id->value);
 
         return $model === null ? null : PostMapper::toDomain($model);
     }
@@ -36,7 +42,9 @@ final readonly class EloquentPostRepository implements PostRepository
     public function remove(Post $post): void
     {
         // Type rows, likes and comments go with it through ON DELETE CASCADE
-        PostModel::query()->whereKey($post->id->value)->delete();
+        PostModel::query()
+            ->whereKey($post->id->value)
+            ->delete();
     }
 
     public function lockForDeletion(array $ids): array
@@ -57,7 +65,9 @@ final readonly class EloquentPostRepository implements PostRepository
     public function removeMany(array $posts): void
     {
         if ($posts !== []) {
-            PostModel::query()->whereKey(array_map(fn (Post $post): string => $post->id->value, $posts))->delete();
+            PostModel::query()
+                ->whereKey(array_map(fn (Post $post): string => $post->id->value, $posts))
+                ->delete();
         }
     }
 }

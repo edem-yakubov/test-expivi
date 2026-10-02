@@ -87,8 +87,11 @@ final class RegisterUserHandlerTest extends TestCase
         $this->handler->handle($this->command(username: 'JANE_DOE', email: 'second@example.com'));
     }
 
-    private function command(string $username = 'jane_doe', string $email = 'jane@example.com', ?string $deviceName = 'iphone'): RegisterUser
-    {
+    private function command(
+        string $username = 'jane_doe',
+        string $email = 'jane@example.com',
+        ?string $deviceName = 'iphone'
+    ): RegisterUser {
         return new RegisterUser('Jane Doe', $username, $email, 'secret-pass-1', null, $deviceName);
     }
 }

@@ -14,6 +14,7 @@ final readonly class LaravelTransactionManager implements TransactionManager
 
     public function run(Closure $work): mixed
     {
-        return $this->database->connection()->transaction(static fn () => $work());
+        return $this->database->connection()
+            ->transaction(static fn () => $work());
     }
 }

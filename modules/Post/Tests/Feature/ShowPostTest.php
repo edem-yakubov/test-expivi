@@ -17,8 +17,11 @@ final class ShowPostTest extends TestCase
 
     public function test_returns_the_post_with_its_author_for_any_signed_in_user(): void
     {
-        $author = UserModel::factory()->create();
-        $post = PostModel::factory()->video('https://vimeo.com/76979871', 'Watch this')->create(['author_id' => $author->id]);
+        $author = UserModel::factory()
+            ->create();
+        $post = PostModel::factory()
+            ->video('https://vimeo.com/76979871', 'Watch this')
+            ->create(['author_id' => $author->id]);
         Sanctum::actingAs(UserModel::factory()->create());
 
         $this->getJson("/api/v1/posts/{$post->id}")
@@ -27,7 +30,12 @@ final class ShowPostTest extends TestCase
                 'id' => $post->id,
                 'type' => 'video',
                 'text' => 'Watch this',
-                'author' => ['id' => $author->id, 'name' => $author->name, 'username' => $author->username, 'avatar' => null],
+                'author' => [
+                    'id' => $author->id,
+                    'name' => $author->name,
+                    'username' => $author->username,
+                    'avatar' => null,
+                ],
                 'video' => ['url' => 'https://vimeo.com/76979871', 'provider' => 'vimeo'],
                 'picture' => null,
                 'likes_count' => 0,
@@ -39,11 +47,14 @@ final class ShowPostTest extends TestCase
 
     public function test_the_author_sees_that_they_can_delete_it(): void
     {
-        $author = UserModel::factory()->create();
-        $post = PostModel::factory()->create(['author_id' => $author->id]);
+        $author = UserModel::factory()
+            ->create();
+        $post = PostModel::factory()
+            ->create(['author_id' => $author->id]);
         Sanctum::actingAs($author);
 
-        $this->getJson("/api/v1/posts/{$post->id}")->assertJsonPath('data.viewer.can_delete', true);
+        $this->getJson("/api/v1/posts/{$post->id}")
+            ->assertJsonPath('data.viewer.can_delete', true);
     }
 
     public function test_an_unknown_post_is_a_404_problem(): void
@@ -57,8 +68,10 @@ final class ShowPostTest extends TestCase
 
     public function test_requires_authentication(): void
     {
-        $post = PostModel::factory()->create(['author_id' => UserModel::factory()->create()->id]);
+        $post = PostModel::factory()
+            ->create(['author_id' => UserModel::factory()->create()->id]);
 
-        $this->getJson("/api/v1/posts/{$post->id}")->assertUnauthorized();
+        $this->getJson("/api/v1/posts/{$post->id}")
+            ->assertUnauthorized();
     }
 }

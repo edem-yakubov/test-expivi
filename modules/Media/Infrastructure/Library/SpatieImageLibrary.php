@@ -38,15 +38,16 @@ final readonly class SpatieImageLibrary implements ImageLibrary, ThumbnailGenera
         $id = ImageId::generate();
         $dimensions = getimagesize($file->getRealPath()) ?: [0, 0];
 
-        $image = ImageModel::query()->create([
-            'id' => $id->value,
-            'owner_type' => $owner->type,
-            'owner_id' => $owner->id,
-            'purpose' => $purpose->value,
-            'status' => ProcessingStatus::Pending->value,
-            'width' => $dimensions[0],
-            'height' => $dimensions[1],
-        ]);
+        $image = ImageModel::query()
+            ->create([
+                'id' => $id->value,
+                'owner_type' => $owner->type,
+                'owner_id' => $owner->id,
+                'purpose' => $purpose->value,
+                'status' => ProcessingStatus::Pending->value,
+                'width' => $dimensions[0],
+                'height' => $dimensions[1],
+            ]);
 
         // The stored name never contains the uploader's file name
         $image->addMedia($file)
@@ -105,7 +106,10 @@ final readonly class SpatieImageLibrary implements ImageLibrary, ThumbnailGenera
 
     public function regenerate(ImageId $id): void
     {
-        $media = MediaModel::query()->where('model_type', 'image')->where('model_id', $id->value)->first();
+        $media = MediaModel::query()
+            ->where('model_type', 'image')
+            ->where('model_id', $id->value)
+            ->first();
 
         if ($media instanceof MediaModel) {
             $this->fileManipulator->createDerivedFiles($media);

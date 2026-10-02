@@ -17,7 +17,8 @@ final readonly class EloquentImageRepository implements ImageRepository
 {
     public function byId(ImageId $id): ?Image
     {
-        $model = ImageModel::query()->find($id->value);
+        $model = ImageModel::query()
+            ->find($id->value);
 
         return $model === null ? null : $this->toDomain($model);
     }
@@ -33,7 +34,9 @@ final readonly class EloquentImageRepository implements ImageRepository
 
     public function save(Image $image): void
     {
-        ImageModel::query()->whereKey($image->id->value)->update(['status' => $image->status()->value]);
+        ImageModel::query()
+            ->whereKey($image->id->value)
+            ->update(['status' => $image->status()->value]);
     }
 
     private function toDomain(ImageModel $model): Image

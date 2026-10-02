@@ -53,10 +53,14 @@ final class EloquentPostRepositoryTest extends TestCase
 
     public function test_a_video_post_is_a_posts_row_plus_a_post_videos_row_sharing_its_id(): void
     {
-        $post = $this->publish(new VideoContent(VideoUrl::fromString('https://vimeo.com/1', new AllowedVideoHosts([])), PostText::fromString('Caption')));
+        $url = VideoUrl::fromString('https://vimeo.com/1', new AllowedVideoHosts([]));
+        $post = $this->publish(new VideoContent($url, PostText::fromString('Caption')));
 
         $this->assertDatabaseHas('posts', ['id' => $post->id->value, 'type' => 'video', 'text' => 'Caption']);
-        $this->assertDatabaseHas('post_videos', ['post_id' => $post->id->value, 'url' => 'https://vimeo.com/1', 'provider' => 'vimeo']);
+        $this->assertDatabaseHas(
+            'post_videos',
+            ['post_id' => $post->id->value, 'url' => 'https://vimeo.com/1', 'provider' => 'vimeo']
+        );
 
         $loaded = $this->posts->byId($post->id);
         $this->assertInstanceOf(VideoContent::class, $loaded?->content);
@@ -80,7 +84,13 @@ final class EloquentPostRepositoryTest extends TestCase
         $this->expectException(QueryException::class);
         $this->expectExceptionMessage('posts_text_post_has_text');
 
-        DB::table('posts')->insert(['id' => PostId::generate()->value, 'author_id' => $this->author->value, 'type' => 'text', 'text' => null]);
+        DB::table('posts')
+            ->insert([
+                'id' => PostId::generate()->value,
+                'author_id' => $this->author->value,
+                'type' => 'text',
+                'text' => null,
+            ]);
     }
 
     public function test_the_database_itself_refuses_an_unknown_type(): void
@@ -88,12 +98,23 @@ final class EloquentPostRepositoryTest extends TestCase
         $this->expectException(QueryException::class);
         $this->expectExceptionMessage('posts_type_check');
 
-        DB::table('posts')->insert(['id' => PostId::generate()->value, 'author_id' => $this->author->value, 'type' => 'audio', 'text' => 'x']);
+        DB::table('posts')
+            ->insert([
+                'id' => PostId::generate()->value,
+                'author_id' => $this->author->value,
+                'type' => 'audio',
+                'text' => 'x',
+            ]);
     }
 
     private function publish(PostContent $content): Post
     {
-        $post = Post::publish(PostId::generate(), $this->author, $content, new DateTimeImmutable('2026-09-30 12:00:00'));
+        $post = Post::publish(
+            PostId::generate(),
+            $this->author,
+            $content,
+            new DateTimeImmutable('2026-09-30 12:00:00')
+        );
         $this->posts->save($post);
 
         return $post;

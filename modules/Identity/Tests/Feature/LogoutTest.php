@@ -17,19 +17,25 @@ final class LogoutTest extends TestCase
 
     public function test_revokes_only_the_token_used_for_the_request(): void
     {
-        UserModel::factory()->create(['email' => 'jane@example.com', 'password' => Hash::make('secret-pass-1')]);
+        UserModel::factory()
+            ->create(['email' => 'jane@example.com', 'password' => Hash::make('secret-pass-1')]);
         $phone = $this->logIn('phone');
         $laptop = $this->logIn('laptop');
 
-        $this->withToken($phone)->postJson('/api/v1/auth/logout')->assertNoContent();
+        $this->withToken($phone)
+            ->postJson('/api/v1/auth/logout')
+            ->assertNoContent();
 
-        $this->me($phone)->assertUnauthorized();
-        $this->me($laptop)->assertOk();
+        $this->me($phone)
+            ->assertUnauthorized();
+        $this->me($laptop)
+            ->assertOk();
     }
 
     public function test_requires_authentication(): void
     {
-        $this->postJson('/api/v1/auth/logout')->assertUnauthorized();
+        $this->postJson('/api/v1/auth/logout')
+            ->assertUnauthorized();
     }
 
     private function logIn(string $device): string
@@ -38,7 +44,8 @@ final class LogoutTest extends TestCase
             'email' => 'jane@example.com',
             'password' => 'secret-pass-1',
             'device_name' => $device,
-        ])->json('data.token');
+        ])
+            ->json('data.token');
     }
 
     /**
@@ -47,8 +54,10 @@ final class LogoutTest extends TestCase
     private function me(string $token): TestResponse
     {
         // The auth manager caches the resolved user per application instance; forget it between requests
-        $this->app->make('auth')->forgetGuards();
+        $this->app->make('auth')
+            ->forgetGuards();
 
-        return $this->withToken($token)->getJson('/api/v1/me');
+        return $this->withToken($token)
+            ->getJson('/api/v1/me');
     }
 }

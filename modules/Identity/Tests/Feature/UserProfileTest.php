@@ -16,7 +16,8 @@ final class UserProfileTest extends TestCase
 
     public function test_me_returns_the_own_account_including_the_email(): void
     {
-        $jane = UserModel::factory()->create(['email' => 'jane@example.com']);
+        $jane = UserModel::factory()
+            ->create(['email' => 'jane@example.com']);
         Sanctum::actingAs($jane);
 
         $this->getJson('/api/v1/me')
@@ -34,7 +35,8 @@ final class UserProfileTest extends TestCase
 
     public function test_a_public_profile_shows_no_private_fields(): void
     {
-        $john = UserModel::factory()->create();
+        $john = UserModel::factory()
+            ->create();
         Sanctum::actingAs(UserModel::factory()->create());
 
         $this->getJson("/api/v1/users/{$john->id}")
@@ -60,9 +62,11 @@ final class UserProfileTest extends TestCase
 
     public function test_profiles_and_the_own_account_require_authentication_even_without_a_json_accept_header(): void
     {
-        $john = UserModel::factory()->create();
+        $john = UserModel::factory()
+            ->create();
 
-        $this->getJson("/api/v1/users/{$john->id}")->assertUnauthorized();
+        $this->getJson("/api/v1/users/{$john->id}")
+            ->assertUnauthorized();
         $this->get('/api/v1/me')
             ->assertUnauthorized()
             ->assertHeader('Content-Type', 'application/problem+json');

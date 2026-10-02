@@ -22,7 +22,10 @@ final class AggregateRootTest extends TestCase
         $events = $widget->releaseEvents();
 
         $this->assertContainsOnlyInstancesOf(WidgetAssembled::class, $events);
-        $this->assertSame(['first', 'second'], array_map(fn (WidgetAssembled $event): string => $event->widget, $events));
+        $this->assertSame(
+            ['first', 'second'],
+            array_map(fn (WidgetAssembled $event): string => $event->widget, $events)
+        );
         $this->assertSame([], $widget->releaseEvents());
     }
 }

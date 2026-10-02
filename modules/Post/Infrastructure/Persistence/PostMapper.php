@@ -28,7 +28,9 @@ final class PostMapper
         $text = $model->text === null ? null : PostText::fromString($model->text);
 
         $content = match (PostType::from($model->type)) {
-            PostType::Text => new TextContent($text ?? throw new UnexpectedValueException("Text post {$model->id} has no text.")),
+            PostType::Text => new TextContent(
+                $text ?? throw new UnexpectedValueException("Text post {$model->id} has no text."),
+            ),
             PostType::Video => new VideoContent(self::videoOf($model), $text),
             PostType::Picture => new PictureContent(self::pictureOf($model), $text),
         };
@@ -76,7 +78,9 @@ final class PostMapper
 
     private static function pictureOf(PostModel $model): ImageId
     {
-        $picture = $model->picture ?? throw new UnexpectedValueException("Picture post {$model->id} has no picture row.");
+        $picture = $model->picture ?? throw new UnexpectedValueException(
+            "Picture post {$model->id} has no picture row."
+        );
 
         return ImageId::fromString($picture->image_id);
     }
@@ -85,6 +89,9 @@ final class PostMapper
     {
         $video = $model->video ?? throw new UnexpectedValueException("Video post {$model->id} has no video row.");
 
-        return VideoUrl::reconstitute($video->url, $video->provider === null ? null : VideoProvider::from($video->provider));
+        return VideoUrl::reconstitute(
+            $video->url,
+            $video->provider === null ? null : VideoProvider::from($video->provider)
+        );
     }
 }

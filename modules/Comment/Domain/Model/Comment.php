@@ -25,16 +25,27 @@ final class Comment extends AggregateRoot
     /**
      * @param  UserId  $postAuthor  who wrote the post, carried by the event so the notification knows whom to tell
      */
-    public static function place(CommentId $id, PostId $postId, UserId $author, UserId $postAuthor, CommentText $text, DateTimeImmutable $now): self
-    {
+    public static function place(
+        CommentId $id,
+        PostId $postId,
+        UserId $author,
+        UserId $postAuthor,
+        CommentText $text,
+        DateTimeImmutable $now
+    ): self {
         $comment = new self($id, $postId, $author, $text, $now);
         $comment->recordThat(new CommentPlaced($id, $postId, $author, $postAuthor, $now));
 
         return $comment;
     }
 
-    public static function reconstitute(CommentId $id, PostId $postId, UserId $author, CommentText $text, DateTimeImmutable $placedAt): self
-    {
+    public static function reconstitute(
+        CommentId $id,
+        PostId $postId,
+        UserId $author,
+        CommentText $text,
+        DateTimeImmutable $placedAt
+    ): self {
         return new self($id, $postId, $author, $text, $placedAt);
     }
 

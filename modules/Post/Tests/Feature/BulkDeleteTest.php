@@ -25,15 +25,20 @@ final class BulkDeleteTest extends TestCase
         parent::setUp();
 
         Storage::fake('public');
-        $this->jane = UserModel::factory()->create();
+        $this->jane = UserModel::factory()
+            ->create();
         Sanctum::actingAs($this->jane);
     }
 
     public function test_deletes_own_posts_and_reports_the_others_per_id(): void
     {
-        $text = PostModel::factory()->create(['author_id' => $this->jane->id]);
-        $video = PostModel::factory()->video()->create(['author_id' => $this->jane->id]);
-        $someoneElses = PostModel::factory()->create(['author_id' => UserModel::factory()->create()->id]);
+        $text = PostModel::factory()
+            ->create(['author_id' => $this->jane->id]);
+        $video = PostModel::factory()
+            ->video()
+            ->create(['author_id' => $this->jane->id]);
+        $someoneElses = PostModel::factory()
+            ->create(['author_id' => UserModel::factory()->create()->id]);
         $unknown = PostId::generate()->value;
 
         $this->postJson('/api/v1/posts/bulk-delete', ['ids' => [$text->id, $someoneElses->id, $video->id, $unknown]])
@@ -60,24 +65,32 @@ final class BulkDeleteTest extends TestCase
                 ->post('/api/v1/posts', ['type' => 'picture', 'image' => UploadedFile::fake()->image("p{$i}.jpg")])
                 ->json('data.id');
         }
-        $files = MediaModel::query()->get()->map(fn (MediaModel $media): string => "{$media->id}/{$media->file_name}")->all();
+        $files = MediaModel::query()
+            ->get()
+            ->map(fn (MediaModel $media): string => "{$media->id}/{$media->file_name}")
+            ->all();
 
-        $this->postJson('/api/v1/posts/bulk-delete', ['ids' => $ids])->assertOk()->assertJsonPath('data.deleted', $ids);
+        $this->postJson('/api/v1/posts/bulk-delete', ['ids' => $ids])
+            ->assertOk()
+            ->assertJsonPath('data.deleted', $ids);
 
         $this->assertDatabaseCount('images', 0);
         $this->assertDatabaseCount('media', 0);
         foreach ($files as $file) {
-            Storage::disk('public')->assertMissing($file);
+            Storage::disk('public')
+                ->assertMissing($file);
         }
     }
 
     public function test_likes_and_comments_go_with_the_posts(): void
     {
-        $post = PostModel::factory()->create(['author_id' => $this->jane->id]);
+        $post = PostModel::factory()
+            ->create(['author_id' => $this->jane->id]);
         $this->putJson("/api/v1/posts/{$post->id}/like");
         $this->postJson("/api/v1/posts/{$post->id}/comments", ['text' => 'bye']);
 
-        $this->postJson('/api/v1/posts/bulk-delete', ['ids' => [$post->id]])->assertOk();
+        $this->postJson('/api/v1/posts/bulk-delete', ['ids' => [$post->id]])
+            ->assertOk();
 
         $this->assertDatabaseCount('likes', 0);
         $this->assertDatabaseCount('comments', 0);
@@ -87,17 +100,27 @@ final class BulkDeleteTest extends TestCase
     {
         $id = PostId::generate()->value;
 
-        $this->postJson('/api/v1/posts/bulk-delete', ['ids' => []])->assertUnprocessable()->assertJsonValidationErrors(['ids']);
-        $this->postJson('/api/v1/posts/bulk-delete', ['ids' => ['not-a-uuid']])->assertUnprocessable()->assertJsonValidationErrors(['ids.0']);
-        $this->postJson('/api/v1/posts/bulk-delete', ['ids' => [$id, $id]])->assertUnprocessable()->assertJsonValidationErrors(['ids.0']);
-        $this->postJson('/api/v1/posts/bulk-delete', ['ids' => array_map(fn (): string => PostId::generate()->value, range(1, 101))])
+        $this->postJson('/api/v1/posts/bulk-delete', ['ids' => []])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['ids']);
+        $this->postJson('/api/v1/posts/bulk-delete', ['ids' => ['not-a-uuid']])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['ids.0']);
+        $this->postJson('/api/v1/posts/bulk-delete', ['ids' => [$id, $id]])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['ids.0']);
+        $this->postJson(
+            '/api/v1/posts/bulk-delete',
+            ['ids' => array_map(fn (): string => PostId::generate()->value, range(1, 101))]
+        )
             ->assertUnprocessable()
             ->assertJsonPath('errors.ids.0', 'At most 100 posts can be deleted at once.');
     }
 
     public function test_requires_authentication(): void
     {
-        $this->app->make('auth')->forgetGuards();
+        $this->app->make('auth')
+            ->forgetGuards();
 
         $this->withHeader('Authorization', 'Bearer invalid')
             ->postJson('/api/v1/posts/bulk-delete', ['ids' => [PostId::generate()->value]])

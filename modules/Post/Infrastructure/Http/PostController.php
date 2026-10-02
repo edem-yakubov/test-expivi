@@ -85,7 +85,8 @@ final readonly class PostController
      */
     public function bulkDestroy(BulkDeletePosts $command, BulkDeletePostsHandler $handler): JsonResponse
     {
-        return response()->json(['data' => $handler->handle($command, $this->actor->id())->toArray()]);
+        return response()
+            ->json(['data' => $handler->handle($command, $this->actor->id())->toArray()]);
     }
 
     /**
@@ -95,7 +96,8 @@ final readonly class PostController
     {
         $handler->handle(PostId::fromString($post), $this->actor->id());
 
-        return response()->noContent();
+        return response()
+            ->noContent();
     }
 
     /**
@@ -104,6 +106,7 @@ final readonly class PostController
      */
     private function page(PostPage|PollResult $page): JsonResponse
     {
-        return response()->json($page->toArray());
+        return response()
+            ->json($page->toArray());
     }
 }

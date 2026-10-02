@@ -69,7 +69,10 @@ final class CreatePostHandlerTest extends TestCase
 
     public function test_publishes_a_video_post_with_an_optional_caption(): void
     {
-        $id = $this->handler->handle(new CreatePost('video', 'A classic', 'https://youtu.be/dQw4w9WgXcQ', null), UserId::generate());
+        $id = $this->handler->handle(
+            new CreatePost('video', 'A classic', 'https://youtu.be/dQw4w9WgXcQ', null),
+            UserId::generate()
+        );
 
         $content = $this->posts->byId($id)?->content;
         $this->assertInstanceOf(VideoContent::class, $content);
@@ -88,7 +91,10 @@ final class CreatePostHandlerTest extends TestCase
     {
         $author = UserId::generate();
 
-        $id = $this->handler->handle(new CreatePost('picture', 'Sunset', null, UploadedFile::fake()->create('sunset.jpg')), $author);
+        $id = $this->handler->handle(
+            new CreatePost('picture', 'Sunset', null, UploadedFile::fake()->create('sunset.jpg')),
+            $author
+        );
 
         $this->assertInstanceOf(PictureContent::class, $this->posts->byId($id)?->content);
         $this->assertEquals(ImageOwner::user($author), $this->images->stored[0]['owner']);
@@ -107,7 +113,10 @@ final class CreatePostHandlerTest extends TestCase
         );
 
         try {
-            $handler->handle(new CreatePost('picture', null, null, UploadedFile::fake()->create('sunset.jpg')), UserId::generate());
+            $handler->handle(
+                new CreatePost('picture', null, null, UploadedFile::fake()->create('sunset.jpg')),
+                UserId::generate()
+            );
             $this->fail('Expected the repository failure to surface.');
         } catch (RuntimeException) {
             $this->assertCount(1, $this->images->stored);

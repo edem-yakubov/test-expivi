@@ -21,7 +21,8 @@ final readonly class CurrentActor
      */
     public function id(): UserId
     {
-        $identifier = $this->auth->guard()->id();
+        $identifier = $this->auth->guard()
+            ->id();
 
         if (! is_string($identifier)) {
             throw new AuthenticationException;

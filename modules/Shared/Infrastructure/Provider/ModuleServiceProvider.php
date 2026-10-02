@@ -54,6 +54,8 @@ abstract class ModuleServiceProvider extends ServiceProvider
             return;
         }
 
-        Route::middleware('api')->prefix('api/v1')->group($routes);
+        Route::middleware('api')
+            ->prefix('api/v1')
+            ->group($routes);
     }
 }

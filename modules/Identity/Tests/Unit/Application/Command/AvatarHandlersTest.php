@@ -61,7 +61,8 @@ final class AvatarHandlersTest extends TestCase
     public function test_a_replaced_avatar_is_removed(): void
     {
         $this->changeAvatar();
-        $first = $this->users->byId($this->jane->id)?->avatar();
+        $first = $this->users->byId($this->jane->id)
+            ?->avatar();
 
         $this->changeAvatar();
 
@@ -78,7 +79,8 @@ final class AvatarHandlersTest extends TestCase
         $this->assertSame([], $this->images->removedImages);
 
         $this->changeAvatar();
-        $avatar = $this->users->byId($this->jane->id)?->avatar();
+        $avatar = $this->users->byId($this->jane->id)
+            ?->avatar();
         $handler->handle($this->jane->id);
 
         $this->assertNull($this->users->byId($this->jane->id)?->avatar());

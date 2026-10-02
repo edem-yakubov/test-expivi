@@ -24,16 +24,24 @@ final class ProblemDetailsTest extends TestCase
         // The probe routes exist only in this test, so they are not part of the documented API
         $this->withoutApiContractValidation();
 
-        Route::middleware('api')->prefix('api/v1/probe')->group(function (): void {
-            Route::get('not-found', fn () => throw new WidgetNotFound('Widget 42 does not exist.'));
-            Route::get('access-denied', fn () => throw new NotWidgetOwner('Only the owner can change this widget.'));
-            Route::get('conflict', fn () => throw new WidgetLocked('The widget is locked.'));
-            Route::get('invariant', fn () => throw new WidgetTooLarge('A widget has at most 10 parts.'));
-            Route::get('invariant-field', fn () => throw WidgetTooLarge::forField('parts', 'A widget has at most 10 parts.'));
-            Route::get('unauthenticated', fn () => throw new AuthenticationException);
-            Route::get('server-error', fn () => throw new RuntimeException('secret internal detail'));
-            Route::post('validation', fn (ProbeData $data) => $data);
-        });
+        Route::middleware('api')
+            ->prefix('api/v1/probe')
+            ->group(function (): void {
+                Route::get('not-found', fn () => throw new WidgetNotFound('Widget 42 does not exist.'));
+                Route::get(
+                    'access-denied',
+                    fn () => throw new NotWidgetOwner('Only the owner can change this widget.')
+                );
+                Route::get('conflict', fn () => throw new WidgetLocked('The widget is locked.'));
+                Route::get('invariant', fn () => throw new WidgetTooLarge('A widget has at most 10 parts.'));
+                Route::get(
+                    'invariant-field',
+                    fn () => throw WidgetTooLarge::forField('parts', 'A widget has at most 10 parts.')
+                );
+                Route::get('unauthenticated', fn () => throw new AuthenticationException);
+                Route::get('server-error', fn () => throw new RuntimeException('secret internal detail'));
+                Route::post('validation', fn (ProbeData $data) => $data);
+            });
     }
 
     /**
@@ -42,10 +50,28 @@ final class ProblemDetailsTest extends TestCase
     public static function domainErrors(): array
     {
         return [
-            'not found' => ['not-found', 404, '/problems/widget-not-found', 'Widget not found', 'Widget 42 does not exist.'],
-            'access denied' => ['access-denied', 403, '/problems/not-widget-owner', 'Not widget owner', 'Only the owner can change this widget.'],
+            'not found' => [
+                'not-found',
+                404,
+                '/problems/widget-not-found',
+                'Widget not found',
+                'Widget 42 does not exist.',
+            ],
+            'access denied' => [
+                'access-denied',
+                403,
+                '/problems/not-widget-owner',
+                'Not widget owner',
+                'Only the owner can change this widget.',
+            ],
             'conflict' => ['conflict', 409, '/problems/widget-locked', 'Widget locked', 'The widget is locked.'],
-            'invariant violation' => ['invariant', 422, '/problems/widget-too-large', 'Widget too large', 'A widget has at most 10 parts.'],
+            'invariant violation' => [
+                'invariant',
+                422,
+                '/problems/widget-too-large',
+                'Widget too large',
+                'A widget has at most 10 parts.',
+            ],
         ];
     }
 

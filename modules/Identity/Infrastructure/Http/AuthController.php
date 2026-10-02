@@ -32,7 +32,9 @@ final readonly class AuthController
      */
     public function login(LogIn $command, LogInHandler $handler, Request $request): HttpResponse
     {
-        return $handler->handle($command)->toResponse($request)->setStatusCode(HttpResponse::HTTP_OK);
+        return $handler->handle($command)
+            ->toResponse($request)
+            ->setStatusCode(HttpResponse::HTTP_OK);
     }
 
     /**
@@ -49,6 +51,7 @@ final readonly class AuthController
 
         $handler->handle((string) $token->getKey());
 
-        return response()->noContent();
+        return response()
+            ->noContent();
     }
 }

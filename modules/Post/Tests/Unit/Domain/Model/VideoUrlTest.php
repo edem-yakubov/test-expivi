@@ -36,8 +36,10 @@ final class VideoUrlTest extends TestCase
     }
 
     #[DataProvider('allowedUrls')]
-    public function test_accepts_https_urls_on_allowed_sites_and_detects_the_provider(string $url, VideoProvider $provider): void
-    {
+    public function test_accepts_https_urls_on_allowed_sites_and_detects_the_provider(
+        string $url,
+        VideoProvider $provider
+    ): void {
         $video = VideoUrl::fromString($url, $this->defaults);
 
         $this->assertSame($url, $video->value);
@@ -55,8 +57,14 @@ final class VideoUrlTest extends TestCase
             'javascript' => ['javascript:alert(1)', 'The video URL must be a valid https URL.'],
             'other site' => ['https://example.com/video.mp4', 'Videos from this site are not supported.'],
             'lookalike domain' => ['https://evilyoutube.com/watch?v=x', 'Videos from this site are not supported.'],
-            'allowed name as subdomain' => ['https://youtube.com.evil.test/watch?v=x', 'Videos from this site are not supported.'],
-            'too long' => ['https://youtu.be/'.str_repeat('a', 2032), 'The video URL may not be longer than 2048 characters.'],
+            'allowed name as subdomain' => [
+                'https://youtube.com.evil.test/watch?v=x',
+                'Videos from this site are not supported.',
+            ],
+            'too long' => [
+                'https://youtu.be/'.str_repeat('a', 2032),
+                'The video URL may not be longer than 2048 characters.',
+            ],
         ];
     }
 

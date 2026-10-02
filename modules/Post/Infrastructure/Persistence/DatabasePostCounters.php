@@ -29,7 +29,10 @@ final readonly class DatabasePostCounters implements PostCounters
 
     public function likes(PostId $postId): int
     {
-        return (int) $this->database->connection()->table('posts')->where('id', $postId->value)->value('likes_count');
+        return (int) $this->database->connection()
+            ->table('posts')
+            ->where('id', $postId->value)
+            ->value('likes_count');
     }
 
     public function incrementComments(PostId $postId): int
@@ -48,10 +51,11 @@ final readonly class DatabasePostCounters implements PostCounters
      */
     private function change(PostId $postId, string $counter, string $delta): int
     {
-        $row = $this->database->connection()->selectOne(
-            "UPDATE posts SET {$counter} = {$counter} {$delta} WHERE id = ? RETURNING {$counter} AS value",
-            [$postId->value],
-        );
+        $row = $this->database->connection()
+            ->selectOne(
+                "UPDATE posts SET {$counter} = {$counter} {$delta} WHERE id = ? RETURNING {$counter} AS value",
+                [$postId->value],
+            );
 
         return $row instanceof stdClass ? (int) $row->value : 0;
     }

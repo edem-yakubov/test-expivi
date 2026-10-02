@@ -33,15 +33,18 @@ final class PruneOrphanImagesCommandTest extends TestCase
 
     public function test_removes_old_unreferenced_images_and_keeps_referenced_or_fresh_ones(): void
     {
-        $jane = UserModel::factory()->create();
+        $jane = UserModel::factory()
+            ->create();
         Sanctum::actingAs($jane);
         $this->withHeader('Accept', 'application/json')
             ->post('/api/v1/posts', ['type' => 'picture', 'image' => UploadedFile::fake()->image('used.jpg')])
             ->assertCreated();
-        $this->withHeader('Accept', 'application/json')->post('/api/v1/me/avatar', ['image' => UploadedFile::fake()->image('me.jpg')]);
+        $this->withHeader('Accept', 'application/json')
+            ->post('/api/v1/me/avatar', ['image' => UploadedFile::fake()->image('me.jpg')]);
         $orphan = $this->storeUnreferencedImage();
         $fresh = $this->storeUnreferencedImage();
-        ImageModel::query()->whereKey([$orphan, ...ImageModel::query()->whereKeyNot([$fresh])->pluck('id')])
+        ImageModel::query()
+            ->whereKey([$orphan, ...ImageModel::query()->whereKeyNot([$fresh])->pluck('id')])
             ->update(['created_at' => now()->subHours(2)]);
 
         $this->assertSame(0, Artisan::call('images:prune-orphans'));
@@ -56,25 +59,42 @@ final class PruneOrphanImagesCommandTest extends TestCase
     {
         $this->storeUnreferencedImage();
         $stray = (string) Str::uuid7();
-        Storage::disk('public')->put("{$stray}/lost.jpg", 'bytes');
-        Storage::disk('public')->put('not-a-media-folder/keep.txt', 'bytes');
+        Storage::disk('public')
+            ->put("{$stray}/lost.jpg", 'bytes');
+        Storage::disk('public')
+            ->put('not-a-media-folder/keep.txt', 'bytes');
 
         Artisan::call('images:prune-orphans', ['--dry-run' => true]);
-        $this->assertStringContainsString('Would remove 0 unreferenced image(s) and 1 stray media folder(s).', Artisan::output());
-        Storage::disk('public')->assertExists("{$stray}/lost.jpg");
+        $this->assertStringContainsString(
+            'Would remove 0 unreferenced image(s) and 1 stray media folder(s).',
+            Artisan::output()
+        );
+        Storage::disk('public')
+            ->assertExists("{$stray}/lost.jpg");
 
         Artisan::call('images:prune-orphans');
-        Storage::disk('public')->assertMissing("{$stray}/lost.jpg");
-        Storage::disk('public')->assertExists('not-a-media-folder/keep.txt');
-        $this->assertSame(1, ImageModel::query()->count(), 'A fresh unreferenced upload is still within its grace period.');
+        Storage::disk('public')
+            ->assertMissing("{$stray}/lost.jpg");
+        Storage::disk('public')
+            ->assertExists('not-a-media-folder/keep.txt');
+        $this->assertSame(
+            1,
+            ImageModel::query()
+                ->count(),
+            'A fresh unreferenced upload is still within its grace period.'
+        );
     }
 
     private function storeUnreferencedImage(): string
     {
-        return $this->app->make(ImageLibrary::class)->store(
-            UploadedFile::fake()->image('orphan.jpg'),
-            ImageOwner::user(UserId::generate()),
-            ImagePurpose::PostPicture,
-        )->id->value;
+        $image = $this->app->make(ImageLibrary::class)
+            ->store(
+                UploadedFile::fake()
+                    ->image('orphan.jpg'),
+                ImageOwner::user(UserId::generate()),
+                ImagePurpose::PostPicture,
+            );
+
+        return $image->id->value;
     }
 }

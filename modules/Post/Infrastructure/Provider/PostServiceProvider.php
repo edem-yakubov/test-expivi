@@ -44,7 +44,8 @@ final class PostServiceProvider extends ModuleServiceProvider
         parent::register();
 
         $this->app->bind(AllowedVideoHosts::class, fn (Application $app): AllowedVideoHosts => new AllowedVideoHosts(
-            $app->make(Repository::class)->array('posts.video.allowed_hosts'),
+            $app->make(Repository::class)
+                ->array('posts.video.allowed_hosts'),
         ));
     }
 
@@ -55,7 +56,13 @@ final class PostServiceProvider extends ModuleServiceProvider
         Event::listen(PostPublished::class, RecordLatestPublishedPost::class);
 
         // A client polling every few seconds stays far below this; it only stops runaway loops
-        RateLimiter::for('poll', fn (Request $request): Limit => Limit::perMinute(120)->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip())));
+        RateLimiter::for(
+            'poll',
+            fn (Request $request): Limit => Limit::perMinute(
+                120
+            )
+                ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
+        );
 
         if ($this->app->runningInConsole()) {
             $this->commands([ReconcileCountersCommand::class]);

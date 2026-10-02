@@ -29,7 +29,8 @@ final readonly class CommentController
      */
     public function index(string $post, PageRequest $page): JsonResponse
     {
-        return response()->json($this->queries->forPost(PostId::fromString($post), $page, $this->actor->id())->toArray());
+        return response()
+            ->json($this->queries->forPost(PostId::fromString($post), $page, $this->actor->id())->toArray());
     }
 
     /**
@@ -49,7 +50,8 @@ final readonly class CommentController
     {
         $handler->handle(CommentId::fromString($comment), $this->actor->id());
 
-        return response()->noContent();
+        return response()
+            ->noContent();
     }
 
     /**
@@ -57,6 +59,7 @@ final readonly class CommentController
      */
     public function byUser(string $user, PageRequest $page): JsonResponse
     {
-        return response()->json($this->queries->byAuthor(UserId::fromString($user), $page, $this->actor->id())->toArray());
+        return response()
+            ->json($this->queries->byAuthor(UserId::fromString($user), $page, $this->actor->id())->toArray());
     }
 }

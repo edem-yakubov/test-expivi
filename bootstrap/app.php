@@ -24,9 +24,11 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // RFC 9457 problem details for every API error (D2.7)
         $exceptions->render(
-            fn (Throwable $exception, Request $request) => app(ProblemDetailsRenderer::class)->render($exception, $request),
+            fn (Throwable $exception, Request $request) => app(ProblemDetailsRenderer::class)
+                ->render($exception, $request),
         );
 
         // Domain exceptions are expected outcomes (not found, access denied, ...), not errors worth logging
         $exceptions->dontReport(DomainException::class);
-    })->create();
+    })
+    ->create();

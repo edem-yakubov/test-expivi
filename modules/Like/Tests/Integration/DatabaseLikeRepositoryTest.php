@@ -57,16 +57,21 @@ final class DatabaseLikeRepositoryTest extends TestCase
         $this->expectException(PostNotFound::class);
 
         // In a transaction like the handler: PostgreSQL aborts it on the foreign key violation
-        $this->app->make(TransactionManager::class)->run(
-            fn () => $this->likes->add(new Like(LikeId::generate(), PostId::generate(), $this->user, new DateTimeImmutable)),
-        );
+        $this->app->make(TransactionManager::class)
+            ->run(
+                fn () => $this->likes->add(
+                    new Like(LikeId::generate(), PostId::generate(), $this->user, new DateTimeImmutable)
+                ),
+            );
     }
 
     public function test_likes_disappear_with_their_post(): void
     {
         $this->likes->add($this->like());
 
-        PostModel::query()->whereKey($this->post->value)->delete();
+        PostModel::query()
+            ->whereKey($this->post->value)
+            ->delete();
 
         $this->assertDatabaseCount('likes', 0);
     }

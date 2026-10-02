@@ -20,19 +20,24 @@ final readonly class DatabaseCommentRepository implements CommentRepository
 
     public function save(Comment $comment): void
     {
-        $this->database->connection()->table('comments')->upsert([
-            'id' => $comment->id->value,
-            'post_id' => $comment->postId->value,
-            'author_id' => $comment->authorId->value,
-            'text' => $comment->text->value,
-            'created_at' => $comment->placedAt,
-            'updated_at' => $comment->placedAt,
-        ], ['id'], ['text', 'updated_at']);
+        $this->database->connection()
+            ->table('comments')
+            ->upsert([
+                'id' => $comment->id->value,
+                'post_id' => $comment->postId->value,
+                'author_id' => $comment->authorId->value,
+                'text' => $comment->text->value,
+                'created_at' => $comment->placedAt,
+                'updated_at' => $comment->placedAt,
+            ], ['id'], ['text', 'updated_at']);
     }
 
     public function byId(CommentId $id): ?Comment
     {
-        $row = $this->database->connection()->table('comments')->where('id', $id->value)->first();
+        $row = $this->database->connection()
+            ->table('comments')
+            ->where('id', $id->value)
+            ->first();
 
         return $row instanceof stdClass ? Comment::reconstitute(
             CommentId::fromString($row->id),
@@ -45,6 +50,9 @@ final readonly class DatabaseCommentRepository implements CommentRepository
 
     public function remove(Comment $comment): void
     {
-        $this->database->connection()->table('comments')->where('id', $comment->id->value)->delete();
+        $this->database->connection()
+            ->table('comments')
+            ->where('id', $comment->id->value)
+            ->delete();
     }
 }

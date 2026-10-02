@@ -22,11 +22,18 @@ final class UserModelFactory extends Factory
     {
         return [
             'id' => UserId::generate()->value,
-            'name' => fake()->name(),
-            'username' => fake()->unique()->regexify('[a-z][a-z0-9_]{5,14}'),
-            'email' => fake()->unique()->safeEmail(),
+            'name' => fake()
+                ->name(),
+            'username' => fake()
+                ->unique()
+                ->regexify('[a-z][a-z0-9_]{5,14}'),
+            'email' => fake()
+                ->unique()
+                ->safeEmail(),
             'password' => self::$passwordHash ??= Hash::make('password'),
-            'bio' => fake()->optional()->text(160),
+            'bio' => fake()
+                ->optional()
+                ->text(160),
         ];
     }
 }

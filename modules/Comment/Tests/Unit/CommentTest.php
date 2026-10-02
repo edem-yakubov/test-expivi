@@ -39,7 +39,14 @@ final class CommentTest extends TestCase
         $commenter = UserId::generate();
         $postAuthor = UserId::generate();
 
-        $comment = Comment::place(CommentId::generate(), PostId::generate(), $commenter, $postAuthor, CommentText::fromString('Hi'), new DateTimeImmutable);
+        $comment = Comment::place(
+            CommentId::generate(),
+            PostId::generate(),
+            $commenter,
+            $postAuthor,
+            CommentText::fromString('Hi'),
+            new DateTimeImmutable
+        );
 
         $event = $comment->releaseEvents()[0];
         $this->assertInstanceOf(CommentPlaced::class, $event);
@@ -50,7 +57,13 @@ final class CommentTest extends TestCase
     public function test_only_the_author_can_delete_a_comment(): void
     {
         $author = UserId::generate();
-        $comment = Comment::reconstitute(CommentId::generate(), PostId::generate(), $author, CommentText::fromString('Hi'), new DateTimeImmutable);
+        $comment = Comment::reconstitute(
+            CommentId::generate(),
+            PostId::generate(),
+            $author,
+            CommentText::fromString('Hi'),
+            new DateTimeImmutable
+        );
 
         try {
             $comment->delete(UserId::generate(), new DateTimeImmutable);

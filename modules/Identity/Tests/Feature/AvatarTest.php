@@ -26,7 +26,8 @@ final class AvatarTest extends TestCase
         parent::setUp();
 
         Storage::fake('public');
-        $this->jane = UserModel::factory()->create();
+        $this->jane = UserModel::factory()
+            ->create();
         Sanctum::actingAs($this->jane);
     }
 
@@ -39,42 +40,56 @@ final class AvatarTest extends TestCase
             ->assertJsonPath('data.avatar.width', 900);
 
         $this->assertStringEndsWith('-small.webp', (string) $response->json('data.avatar.thumbnails.small'));
-        $this->getJson('/api/v1/me')->assertJsonPath('data.avatar.id', $response->json('data.avatar.id'));
+        $this->getJson('/api/v1/me')
+            ->assertJsonPath('data.avatar.id', $response->json('data.avatar.id'));
     }
 
     public function test_a_replaced_avatar_is_removed_with_its_files(): void
     {
-        $first = (string) $this->upload(UploadedFile::fake()->image('first.jpg'))->json('data.avatar.id');
-        $firstMedia = MediaModel::query()->where('model_id', $first)->sole();
+        $first = (string) $this->upload(UploadedFile::fake()->image('first.jpg'))
+            ->json('data.avatar.id');
+        $firstMedia = MediaModel::query()
+            ->where('model_id', $first)
+            ->sole();
 
-        $second = (string) $this->upload(UploadedFile::fake()->image('second.jpg'))->json('data.avatar.id');
+        $second = (string) $this->upload(UploadedFile::fake()->image('second.jpg'))
+            ->json('data.avatar.id');
 
         $this->assertNotSame($first, $second);
         $this->assertDatabaseMissing('images', ['id' => $first]);
         $this->assertDatabaseHas('images', ['id' => $second]);
-        Storage::disk('public')->assertMissing("{$firstMedia->id}/{$firstMedia->file_name}");
+        Storage::disk('public')
+            ->assertMissing("{$firstMedia->id}/{$firstMedia->file_name}");
     }
 
     public function test_removing_the_avatar(): void
     {
-        $avatar = (string) $this->upload(UploadedFile::fake()->image('me.jpg'))->json('data.avatar.id');
+        $avatar = (string) $this->upload(UploadedFile::fake()->image('me.jpg'))
+            ->json('data.avatar.id');
 
-        $this->deleteJson('/api/v1/me/avatar')->assertNoContent();
+        $this->deleteJson('/api/v1/me/avatar')
+            ->assertNoContent();
 
-        $this->getJson('/api/v1/me')->assertJsonPath('data.avatar', null);
+        $this->getJson('/api/v1/me')
+            ->assertJsonPath('data.avatar', null);
         $this->assertDatabaseMissing('images', ['id' => $avatar]);
-        $this->deleteJson('/api/v1/me/avatar')->assertNoContent();
+        $this->deleteJson('/api/v1/me/avatar')
+            ->assertNoContent();
     }
 
     public function test_authors_show_their_avatar_next_to_their_posts_and_on_their_profile(): void
     {
-        $avatar = (string) $this->upload(UploadedFile::fake()->image('me.jpg'))->json('data.avatar.id');
-        $post = PostModel::factory()->create(['author_id' => $this->jane->id]);
+        $avatar = (string) $this->upload(UploadedFile::fake()->image('me.jpg'))
+            ->json('data.avatar.id');
+        $post = PostModel::factory()
+            ->create(['author_id' => $this->jane->id]);
 
         Sanctum::actingAs(UserModel::factory()->create());
 
-        $this->getJson("/api/v1/posts/{$post->id}")->assertJsonPath('data.author.avatar.id', $avatar);
-        $this->getJson("/api/v1/users/{$this->jane->id}")->assertJsonPath('data.avatar.id', $avatar);
+        $this->getJson("/api/v1/posts/{$post->id}")
+            ->assertJsonPath('data.author.avatar.id', $avatar);
+        $this->getJson("/api/v1/users/{$this->jane->id}")
+            ->assertJsonPath('data.avatar.id', $avatar);
     }
 
     public function test_rejects_files_that_are_not_accepted_images(): void
@@ -83,7 +98,8 @@ final class AvatarTest extends TestCase
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['image']);
 
-        $this->withHeader('Accept', 'application/json')->post('/api/v1/me/avatar', [])
+        $this->withHeader('Accept', 'application/json')
+            ->post('/api/v1/me/avatar', [])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['image']);
 
@@ -92,9 +108,12 @@ final class AvatarTest extends TestCase
 
     public function test_requires_authentication(): void
     {
-        $this->app->make('auth')->forgetGuards();
+        $this->app->make('auth')
+            ->forgetGuards();
 
-        $this->withHeader('Authorization', 'Bearer invalid')->deleteJson('/api/v1/me/avatar')->assertUnauthorized();
+        $this->withHeader('Authorization', 'Bearer invalid')
+            ->deleteJson('/api/v1/me/avatar')
+            ->assertUnauthorized();
     }
 
     /**
@@ -102,6 +121,7 @@ final class AvatarTest extends TestCase
      */
     private function upload(UploadedFile $image): TestResponse
     {
-        return $this->withHeader('Accept', 'application/json')->post('/api/v1/me/avatar', ['image' => $image]);
+        return $this->withHeader('Accept', 'application/json')
+            ->post('/api/v1/me/avatar', ['image' => $image]);
     }
 }

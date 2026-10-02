@@ -12,8 +12,13 @@ final readonly class DatabaseUserDirectory implements UserDirectory
 {
     public function find(UserId $id): ?UserSummary
     {
-        $user = UserModel::query()->find($id->value, ['id', 'name', 'username', 'email']);
+        $user = UserModel::query()
+            ->find($id->value, ['id', 'name', 'username', 'email']);
 
-        return $user === null ? null : new UserSummary(UserId::fromString($user->id), $user->name, $user->username, $user->email);
+        if ($user === null) {
+            return null;
+        }
+
+        return new UserSummary(UserId::fromString($user->id), $user->name, $user->username, $user->email);
     }
 }

@@ -47,12 +47,14 @@ final class RemoveImagesJob implements ShouldQueue
 
     public function handle(Filesystem $files): void
     {
-        $query = ImageModel::query()->with('media');
+        $query = ImageModel::query()
+            ->with('media');
 
         if ($this->imageId !== null) {
             $query->whereKey($this->imageId);
         } else {
-            $query->where('owner_type', $this->ownerType)->where('owner_id', $this->ownerId);
+            $query->where('owner_type', $this->ownerType)
+                ->where('owner_id', $this->ownerId);
         }
 
         foreach ($query->get() as $image) {

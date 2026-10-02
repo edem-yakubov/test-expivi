@@ -32,8 +32,12 @@ final class Post extends AggregateRoot
     /**
      * Rebuilds a post from storage. Records no events.
      */
-    public static function reconstitute(PostId $id, UserId $author, PostContent $content, DateTimeImmutable $publishedAt): self
-    {
+    public static function reconstitute(
+        PostId $id,
+        UserId $author,
+        PostContent $content,
+        DateTimeImmutable $publishedAt
+    ): self {
         return new self($id, $author, $content, $publishedAt);
     }
 

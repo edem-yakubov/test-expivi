@@ -27,7 +27,13 @@ class DemoSeeder extends Seeder
 
     public function run(CreatePostHandler $posts, LikePostHandler $likes, PlaceCommentHandler $comments): void
     {
-        $demo = UserModel::factory()->create(['name' => 'Demo User', 'username' => 'demo', 'email' => 'demo@example.com', 'bio' => 'Trying things out.']);
+        $demo = UserModel::factory()
+            ->create([
+                'name' => 'Demo User',
+                'username' => 'demo',
+                'email' => 'demo@example.com',
+                'bio' => 'Trying things out.',
+            ]);
         $users = [$demo, ...UserModel::factory()->count(5)->create()->all()];
 
         /** @var list<PostId> $postIds */
@@ -37,7 +43,10 @@ class DemoSeeder extends Seeder
             $author = UserId::fromString($user->id);
 
             $postIds[] = $posts->handle(new CreatePost('text', fake()->realText(160), null, null), $author);
-            $postIds[] = $posts->handle(new CreatePost('video', fake()->sentence(), self::VIDEOS[$index % count(self::VIDEOS)], null), $author);
+            $postIds[] = $posts->handle(
+                new CreatePost('video', fake()->sentence(), self::VIDEOS[$index % count(self::VIDEOS)], null),
+                $author
+            );
             $postIds[] = $posts->handle(new CreatePost('picture', fake()->sentence(), null, $this->picture()), $author);
             $postIds[] = $posts->handle(new CreatePost('text', fake()->realText(100), null, null), $author);
         }
@@ -49,7 +58,11 @@ class DemoSeeder extends Seeder
         }
 
         foreach (fake()->randomElements($postIds, 8) as $postId) {
-            $comments->handle($postId, new PlaceComment(fake()->realText(80)), UserId::fromString(fake()->randomElement($users)->id));
+            $comments->handle(
+                $postId,
+                new PlaceComment(fake()->realText(80)),
+                UserId::fromString(fake()->randomElement($users)->id)
+            );
         }
     }
 
@@ -66,7 +79,14 @@ class DemoSeeder extends Seeder
 
         foreach (range(1, 6) as $shape) {
             $colour = imagecolorallocate($image, random_int(0, 255), random_int(0, 255), random_int(0, 255));
-            imagefilledellipse($image, random_int(0, $width), random_int(0, $height), random_int(100, 600), random_int(100, 600), (int) $colour);
+            imagefilledellipse(
+                $image,
+                random_int(0, $width),
+                random_int(0, $height),
+                random_int(100, 600),
+                random_int(100, 600),
+                (int) $colour
+            );
         }
 
         $path = (string) tempnam(sys_get_temp_dir(), 'demo').'.jpg';

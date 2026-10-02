@@ -57,24 +57,39 @@ final class MakeModuleCommandTest extends TestCase
     {
         $this->assertSame(0, Artisan::call('make:module', ['name' => 'blog']));
 
-        $this->assertStringContainsString('final class BlogServiceProvider extends ModuleServiceProvider', $this->read('Blog/Infrastructure/Provider/BlogServiceProvider.php'));
+        $this->assertStringContainsString(
+            'final class BlogServiceProvider extends ModuleServiceProvider',
+            $this->read('Blog/Infrastructure/Provider/BlogServiceProvider.php')
+        );
         $this->assertFileExists($this->path('Blog/Domain/Model/.gitkeep'));
         $this->assertFileExists($this->path('Blog/Tests/Feature/.gitkeep'));
 
         // make only accepts tab-indented recipes
-        $this->assertStringContainsString("\n\t@\$(MAKE) --no-print-directory -C \"\$(ROOT)\" \$@ MODULE=\$(MODULE)\n", $this->read('Blog/Makefile'));
+        $this->assertStringContainsString(
+            "\n\t@\$(MAKE) --no-print-directory -C \"\$(ROOT)\" \$@ MODULE=\$(MODULE)\n",
+            $this->read('Blog/Makefile')
+        );
 
         $providers = require $this->root.'/providers.php';
         $this->assertIsArray($providers);
-        $this->assertSame('Modules\Blog\Infrastructure\Provider\BlogServiceProvider', $providers[array_key_last($providers)]);
+        $this->assertSame(
+            'Modules\Blog\Infrastructure\Provider\BlogServiceProvider',
+            $providers[array_key_last($providers)]
+        );
 
         $providersFile = $this->files->get($this->root.'/providers.php');
-        $this->assertLessThan(strpos($providersFile, 'use Modules\Comment\\'), strpos($providersFile, 'use Modules\Blog\\'));
+        $this->assertLessThan(
+            strpos($providersFile, 'use Modules\Comment\\'),
+            strpos($providersFile, 'use Modules\Blog\\')
+        );
     }
 
     public function test_all_options_scaffold_a_model_with_its_persistence_migration_factory_and_controller(): void
     {
-        $this->assertSame(0, Artisan::call('make:module', ['name' => 'Blog', '--model' => 'BlogPost', '--all' => true]));
+        $this->assertSame(
+            0,
+            Artisan::call('make:module', ['name' => 'Blog', '--model' => 'BlogPost', '--all' => true])
+        );
 
         foreach ([
             'Domain/Model/BlogPost.php',
@@ -96,9 +111,15 @@ final class MakeModuleCommandTest extends TestCase
         $this->assertStringContainsString("Relation::morphMap(['blog_post' => BlogPostModel::class]);", $provider);
 
         $model = $this->read('Blog/Infrastructure/Persistence/BlogPostModel.php');
-        $this->assertStringContainsString("#[Table(name: 'blog_posts', keyType: 'string', incrementing: false)]", $model);
+        $this->assertStringContainsString(
+            "#[Table(name: 'blog_posts', keyType: 'string', incrementing: false)]",
+            $model
+        );
         $this->assertStringContainsString('#[UseFactory(BlogPostModelFactory::class)]', $model);
-        $this->assertStringContainsString("Schema::create('blog_posts'", $this->read('Blog/Infrastructure/Persistence/Migrations/2026_10_02_120000_create_blog_posts_table.php'));
+        $this->assertStringContainsString(
+            "Schema::create('blog_posts'",
+            $this->read('Blog/Infrastructure/Persistence/Migrations/2026_10_02_120000_create_blog_posts_table.php')
+        );
 
         // Folders that received files lose their .gitkeep; empty ones keep it
         $this->assertFileDoesNotExist($this->path('Blog/Domain/Model/.gitkeep'));
@@ -132,7 +153,10 @@ final class MakeModuleCommandTest extends TestCase
         Artisan::call('make:module', ['name' => 'Blog', '--model' => 'Article', '--force' => true]);
         $this->assertStringNotContainsString('// edited', $this->read('Blog/Domain/Model/Article.php'));
         $this->assertStringEndsWith("// edited\n", $this->read('Blog/Infrastructure/Provider/BlogServiceProvider.php'));
-        $this->assertSame(1, substr_count($this->files->get($this->root.'/providers.php'), 'BlogServiceProvider::class'));
+        $this->assertSame(
+            1,
+            substr_count($this->files->get($this->root.'/providers.php'), 'BlogServiceProvider::class')
+        );
     }
 
     public function test_prints_the_wiring_that_existing_files_need_instead_of_patching_them(): void

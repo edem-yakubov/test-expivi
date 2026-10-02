@@ -13,9 +13,14 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('likes', function (Blueprint $table): void {
-            $table->uuid('id')->primary();
-            $table->foreignUuid('post_id')->constrained('posts')->cascadeOnDelete();
-            $table->foreignUuid('user_id')->constrained('users')->cascadeOnDelete();
+            $table->uuid('id')
+                ->primary();
+            $table->foreignUuid('post_id')
+                ->constrained('posts')
+                ->cascadeOnDelete();
+            $table->foreignUuid('user_id')
+                ->constrained('users')
+                ->cascadeOnDelete();
             $table->timestamp('created_at');
 
             $table->unique(['post_id', 'user_id']);

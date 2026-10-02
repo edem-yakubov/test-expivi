@@ -52,7 +52,8 @@ final class ImageTest extends TestCase
     {
         $this->expectException(ImageIsNotFailed::class);
 
-        $this->image(ProcessingStatus::Ready)->retry();
+        $this->image(ProcessingStatus::Ready)
+            ->retry();
     }
 
     private function image(ProcessingStatus $status): Image

@@ -67,9 +67,10 @@ final class EloquentUserRepositoryTest extends TestCase
         $this->expectException(EmailAlreadyTaken::class);
 
         // Run in a transaction like the handler does: PostgreSQL aborts it on the constraint violation
-        $this->app->make(TransactionManager::class)->run(
-            fn () => $this->users->save($this->user('second', 'jane@example.com')),
-        );
+        $this->app->make(TransactionManager::class)
+            ->run(
+                fn () => $this->users->save($this->user('second', 'jane@example.com')),
+            );
     }
 
     public function test_a_username_differing_only_in_case_is_rejected_by_the_database(): void
@@ -78,9 +79,10 @@ final class EloquentUserRepositoryTest extends TestCase
 
         $this->expectException(UsernameAlreadyTaken::class);
 
-        $this->app->make(TransactionManager::class)->run(
-            fn () => $this->users->save($this->user('jane_doe', 'second@example.com')),
-        );
+        $this->app->make(TransactionManager::class)
+            ->run(
+                fn () => $this->users->save($this->user('jane_doe', 'second@example.com')),
+            );
     }
 
     private function user(string $username, string $email, ?string $bio = null): User

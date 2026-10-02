@@ -8,7 +8,9 @@ Route::get('/', fn () => response()->json([
 ]));
 
 // API documentation: Swagger UI over the contract-tested OpenAPI document
-Route::view('/docs', 'docs')->name('docs');
+Route::view('/docs', 'docs')
+    ->name('docs');
 Route::get('/docs/openapi.yaml', fn () => response()->file(base_path('docs/openapi.yaml'), [
     'Content-Type' => 'application/yaml',
-]))->name('docs.openapi');
+]))
+    ->name('docs.openapi');

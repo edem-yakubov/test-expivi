@@ -26,7 +26,8 @@ final class PostModelFactory extends Factory
         return [
             'id' => PostId::generate()->value,
             'type' => PostType::Text->value,
-            'text' => fake()->realText(120),
+            'text' => fake()
+                ->realText(120),
         ];
     }
 

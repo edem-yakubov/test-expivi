@@ -33,7 +33,8 @@ final class LogInHandlerTest extends TestCase
     {
         $users = new InMemoryUserRepository;
         $this->passwords = new FakePasswordHasher;
-        $this->handler = new LogInHandler($users, $this->passwords, new FakeAccessTokens, new UserViews(new FakeImageLibrary, new ZeroUserStatistics));
+        $views = new UserViews(new FakeImageLibrary, new ZeroUserStatistics);
+        $this->handler = new LogInHandler($users, $this->passwords, new FakeAccessTokens, $views);
 
         $this->jane = User::reconstitute(
             UserId::generate(),

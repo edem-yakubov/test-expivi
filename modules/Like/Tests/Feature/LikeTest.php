@@ -21,7 +21,8 @@ final class LikeTest extends TestCase
     {
         parent::setUp();
 
-        $this->post = PostModel::factory()->create(['author_id' => UserModel::factory()->create()->id]);
+        $this->post = PostModel::factory()
+            ->create(['author_id' => UserModel::factory()->create()->id]);
     }
 
     public function test_liking_is_idempotent(): void
@@ -55,8 +56,10 @@ final class LikeTest extends TestCase
 
     public function test_the_post_shows_its_like_count_and_whether_the_viewer_likes_it(): void
     {
-        $jane = UserModel::factory()->create();
-        $john = UserModel::factory()->create();
+        $jane = UserModel::factory()
+            ->create();
+        $john = UserModel::factory()
+            ->create();
 
         Sanctum::actingAs($jane);
         $this->putJson("/api/v1/posts/{$this->post->id}/like");
@@ -80,12 +83,15 @@ final class LikeTest extends TestCase
             ->assertNotFound()
             ->assertJsonPath('type', '/problems/post-not-found');
 
-        $this->deleteJson('/api/v1/posts/'.PostId::generate()->value.'/like')->assertNotFound();
+        $this->deleteJson('/api/v1/posts/'.PostId::generate()->value.'/like')
+            ->assertNotFound();
     }
 
     public function test_requires_authentication(): void
     {
-        $this->putJson("/api/v1/posts/{$this->post->id}/like")->assertUnauthorized();
-        $this->deleteJson("/api/v1/posts/{$this->post->id}/like")->assertUnauthorized();
+        $this->putJson("/api/v1/posts/{$this->post->id}/like")
+            ->assertUnauthorized();
+        $this->deleteJson("/api/v1/posts/{$this->post->id}/like")
+            ->assertUnauthorized();
     }
 }

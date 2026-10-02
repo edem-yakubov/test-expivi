@@ -35,14 +35,17 @@ final readonly class DatabasePostReadModel implements PostReadModel
 
     public function find(PostId $postId, UserId $viewer): ?PostView
     {
-        $row = $this->baseQuery($viewer)->where('posts.id', $postId->value)->first();
+        $row = $this->baseQuery($viewer)
+            ->where('posts.id', $postId->value)
+            ->first();
 
         return $row instanceof stdClass ? $this->toViews([$row], $viewer)[0] : null;
     }
 
     public function timeline(?string $search, ?string $cursor, int $limit, UserId $viewer): PostPage
     {
-        $query = $this->baseQuery($viewer)->orderByDesc('posts.id');
+        $query = $this->baseQuery($viewer)
+            ->orderByDesc('posts.id');
 
         if ($search !== null) {
             $this->search($query, $search);
@@ -67,7 +70,9 @@ final readonly class DatabasePostReadModel implements PostReadModel
     public function byAuthor(UserId $author, ?string $cursor, int $limit, UserId $viewer): PostPage
     {
         return $this->page(
-            $this->baseQuery($viewer)->where('posts.author_id', $author->value)->orderByDesc('posts.id'),
+            $this->baseQuery($viewer)
+                ->where('posts.author_id', $author->value)
+                ->orderByDesc('posts.id'),
             $cursor,
             $limit,
             $viewer,
@@ -79,7 +84,8 @@ final readonly class DatabasePostReadModel implements PostReadModel
         $query = $this->baseQuery($viewer)
             // Read-only join on the Like module's table: the user's likes, ordered by when they happened
             ->join('likes as profile_likes', function (JoinClause $join) use ($user): void {
-                $join->on('profile_likes.post_id', '=', 'posts.id')->where('profile_likes.user_id', '=', $user->value);
+                $join->on('profile_likes.post_id', '=', 'posts.id')
+                    ->where('profile_likes.user_id', '=', $user->value);
             })
             ->addSelect('profile_likes.id as like_id')
             ->orderByDesc('like_id');
@@ -89,7 +95,9 @@ final readonly class DatabasePostReadModel implements PostReadModel
 
     public function newerThan(?PostId $after, int $overlapMilliseconds, int $limit, UserId $viewer): array
     {
-        $query = $this->baseQuery($viewer)->orderByDesc('posts.id')->limit($limit + 1);
+        $query = $this->baseQuery($viewer)
+            ->orderByDesc('posts.id')
+            ->limit($limit + 1);
 
         if ($after !== null) {
             $query->where('posts.id', '>', $this->earliestIdBefore($after, $overlapMilliseconds))
@@ -171,13 +179,15 @@ final readonly class DatabasePostReadModel implements PostReadModel
 
     private function baseQuery(UserId $viewer): Builder
     {
-        return $this->database->connection()->table('posts')
+        return $this->database->connection()
+            ->table('posts')
             ->join('users as authors', 'authors.id', '=', 'posts.author_id')
             ->leftJoin('post_videos', 'post_videos.post_id', '=', 'posts.id')
             ->leftJoin('post_pictures', 'post_pictures.post_id', '=', 'posts.id')
             // Read-only join on the Like module's table for the viewer's own like
             ->leftJoin('likes as viewer_likes', function (JoinClause $join) use ($viewer): void {
-                $join->on('viewer_likes.post_id', '=', 'posts.id')->where('viewer_likes.user_id', '=', $viewer->value);
+                $join->on('viewer_likes.post_id', '=', 'posts.id')
+                    ->where('viewer_likes.user_id', '=', $viewer->value);
             })
             ->select([
                 'posts.id',
@@ -217,7 +227,10 @@ final readonly class DatabasePostReadModel implements PostReadModel
             likesCount: (int) $row->likes_count,
             commentsCount: (int) $row->comments_count,
             createdAt: CarbonImmutable::parse($row->created_at),
-            viewer: new ViewerFlags(canDelete: $row->author_id === $viewer->value, hasLiked: $row->viewer_like_id !== null),
+            viewer: new ViewerFlags(
+                canDelete: $row->author_id === $viewer->value,
+                hasLiked: $row->viewer_like_id !== null
+            ),
         );
     }
 }

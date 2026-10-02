@@ -23,7 +23,8 @@ final readonly class LaravelEventBus implements EventBus
     public function publish(DomainEvent ...$events): void
     {
         foreach ($events as $event) {
-            $this->database->connection()->afterCommit(fn () => $this->dispatcher->dispatch($event));
+            $this->database->connection()
+                ->afterCommit(fn () => $this->dispatcher->dispatch($event));
         }
     }
 }

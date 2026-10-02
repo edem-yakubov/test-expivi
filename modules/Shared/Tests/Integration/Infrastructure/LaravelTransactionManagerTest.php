@@ -24,17 +24,20 @@ final class LaravelTransactionManagerTest extends TestCase
 
         // PostgreSQL DDL is transactional: RefreshDatabase rolls this table back after each test
         Schema::create('transaction_probes', function (Blueprint $table): void {
-            $table->string('name')->primary();
+            $table->string('name')
+                ->primary();
         });
     }
 
     public function test_commits_the_work_and_returns_its_result(): void
     {
-        $result = $this->app->make(TransactionManager::class)->run(function (): string {
-            DB::table('transaction_probes')->insert(['name' => 'committed']);
+        $result = $this->app->make(TransactionManager::class)
+            ->run(function (): string {
+                DB::table('transaction_probes')
+                    ->insert(['name' => 'committed']);
 
-            return 'done';
-        });
+                return 'done';
+            });
 
         $this->assertSame('done', $result);
         $this->assertDatabaseHas('transaction_probes', ['name' => 'committed']);
@@ -43,7 +46,8 @@ final class LaravelTransactionManagerTest extends TestCase
     public function test_rolls_back_and_rethrows_when_the_work_fails(): void
     {
         $failure = $this->failureOf(function (): never {
-            DB::table('transaction_probes')->insert(['name' => 'rolled-back']);
+            DB::table('transaction_probes')
+                ->insert(['name' => 'rolled-back']);
 
             throw new RuntimeException('boom');
         });
@@ -59,7 +63,8 @@ final class LaravelTransactionManagerTest extends TestCase
     private function failureOf(Closure $work): ?Throwable
     {
         try {
-            $this->app->make(TransactionManager::class)->run($work);
+            $this->app->make(TransactionManager::class)
+                ->run($work);
         } catch (Throwable $exception) {
             return $exception;
         }

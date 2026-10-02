@@ -23,7 +23,8 @@ use Throwable;
  *
  * Domain errors get a specific type derived from their error code ("/problems/post-not-found"); the category
  * decides the status. Framework errors use "about:blank" with the standard reason phrase. Validation errors, and
- * invariant violations raised for a specific field, carry their field messages under "errors". Unexpected errors never leak internals outside debug mode.
+ * invariant violations raised for a specific field, carry their field messages under "errors". Unexpected errors
+ * never leak internals outside debug mode.
  */
 final readonly class ProblemDetailsRenderer
 {
@@ -95,15 +96,27 @@ final readonly class ProblemDetailsRenderer
             default => $exception->getMessage() !== '' ? $exception->getMessage() : $this->reasonPhrase($status),
         };
 
-        return $this->problem($status, 'about:blank', $this->reasonPhrase($status), $detail, headers: $exception->getHeaders());
+        return $this->problem(
+            $status,
+            'about:blank',
+            $this->reasonPhrase($status),
+            $detail,
+            headers: $exception->getHeaders()
+        );
     }
 
     /**
      * @param  array<string, mixed>  $extensions
      * @param  array<string, mixed>  $headers
      */
-    private function problem(int $status, string $type, string $title, string $detail, array $extensions = [], array $headers = []): JsonResponse
-    {
+    private function problem(
+        int $status,
+        string $type,
+        string $title,
+        string $detail,
+        array $extensions = [],
+        array $headers = []
+    ): JsonResponse {
         return new JsonResponse(
             ['type' => $type, 'title' => $title, 'status' => $status, 'detail' => $detail, ...$extensions],
             $status,

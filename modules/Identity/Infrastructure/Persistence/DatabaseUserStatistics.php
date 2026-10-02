@@ -20,7 +20,8 @@ final readonly class DatabaseUserStatistics implements UserStatistics
 
     public function countsFor(UserId $userId): ProfileCounts
     {
-        $row = $this->database->connection()->selectOne(<<<'SQL'
+        $row = $this->database->connection()
+            ->selectOne(<<<'SQL'
             SELECT
                 (SELECT COUNT(*) FROM posts WHERE author_id = :user) AS posts,
                 (SELECT COUNT(*) FROM likes WHERE user_id = :user) AS liked_posts,

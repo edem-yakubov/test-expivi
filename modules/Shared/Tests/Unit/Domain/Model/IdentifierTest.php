@@ -16,7 +16,10 @@ final class IdentifierTest extends TestCase
     {
         $id = PostId::generate();
 
-        $this->assertMatchesRegularExpression('/\A[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\z/', $id->value);
+        $this->assertMatchesRegularExpression(
+            '/\A[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\z/',
+            $id->value
+        );
     }
 
     public function test_identifiers_generated_later_sort_after_earlier_ones(): void
