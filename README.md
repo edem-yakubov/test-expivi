@@ -111,6 +111,16 @@ Every module has the same four parts:
 | `Infrastructure/` | controllers and routes, Eloquent persistence models and mappers, queries, jobs, mail, storage, the module's provider and migrations | anything |
 | `Tests/` | `Unit/`, `Integration/`, `Feature/` | anything |
 
+A new module starts from a generator, which creates this layout and registers the module's provider:
+
+```bash
+vendor/bin/sail artisan make:module Blog                        # layout + provider
+vendor/bin/sail artisan make:module Blog --model=Article --all  # + aggregate, persistence, migration, factory, controller
+```
+
+Run it again on an existing module to add another model: it only adds missing files, and prints the provider
+lines to paste.
+
 How modules work together:
 - **Contracts:** modules talk through each other's application contracts (`PostDirectory`, `PostCounters`,
   `UserDirectory`, `ImageLibrary`) or react to domain events, never by reaching into another module's domain or
@@ -143,14 +153,14 @@ Each row links to its ADR with the options considered, the reasoning and the lim
 
 ## Testing
 
-239 tests, run against PostgreSQL (the same engine as production, since search, `uuid` and constraints are
+246 tests, run against PostgreSQL (the same engine as production, since search, `uuid` and constraints are
 PostgreSQL features):
 
 | Level | Count | What it covers | Why at this level |
 |-------|-------|----------------|-------------------|
 | Unit | 96 | Value objects, aggregate rules (only the author deletes, one like per user, status transitions), handlers with in-memory doubles | Fast; documents the business rules without a framework |
-| Integration | 32 | Repositories and mappers, cascades and CHECK constraints, Sanctum tokens, real GD thumbnails on a fake disk, after-commit event and job behaviour, the sweeper, the seeder | Adapters are where persistence and infrastructure bugs hide |
-| Feature | 111 | Every endpoint: 401, 403, 404, 422 and the happy path, response shapes (checked against OpenAPI), queued side effects, query-count guards | The contract clients depend on |
+| Integration | 38 | Repositories and mappers, cascades and CHECK constraints, Sanctum tokens, real GD thumbnails on a fake disk, after-commit event and job behaviour, the sweeper, the seeder, the module generator | Adapters are where persistence and infrastructure bugs hide |
+| Feature | 112 | Every endpoint: 401, 403, 404, 422 and the happy path, response shapes (checked against OpenAPI), queued side effects, query-count guards | The contract clients depend on |
 
 - **Also verified by hand against the running stack:**
   - 20 concurrent likes produced one row;

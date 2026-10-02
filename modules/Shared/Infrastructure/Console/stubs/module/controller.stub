@@ -1,0 +1,11 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\{{ module }}\Infrastructure\Http;
+
+/**
+ * HTTP adapter: actions take Laravel Data input, call application handlers and return Data views. Register the
+ * routes in routes.php and document them in docs/openapi.yaml.
+ */
+final readonly class {{ model }}Controller {}

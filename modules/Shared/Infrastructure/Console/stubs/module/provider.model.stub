@@ -1,0 +1,28 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\{{ module }}\Infrastructure\Provider;
+
+use Illuminate\Database\Eloquent\Relations\Relation;
+use Modules\{{ module }}\Domain\Repository\{{ model }}Repository;
+use Modules\{{ module }}\Infrastructure\Persistence\Eloquent{{ model }}Repository;
+use Modules\{{ module }}\Infrastructure\Persistence\{{ model }}Model;
+use Modules\Shared\Infrastructure\Provider\ModuleServiceProvider;
+
+final class {{ module }}ServiceProvider extends ModuleServiceProvider
+{
+    /**
+     * @var array<class-string, class-string>
+     */
+    public array $bindings = [
+        {{ model }}Repository::class => Eloquent{{ model }}Repository::class,
+    ];
+
+    public function boot(): void
+    {
+        parent::boot();
+
+        Relation::morphMap(['{{ morphAlias }}' => {{ model }}Model::class]);
+    }
+}

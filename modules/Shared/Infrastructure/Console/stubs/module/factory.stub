@@ -1,0 +1,24 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\{{ module }}\Infrastructure\Persistence\Factories;
+
+use Illuminate\Database\Eloquent\Factories\Factory;
+use Modules\{{ module }}\Domain\Model\{{ model }}Id;
+use Modules\{{ module }}\Infrastructure\Persistence\{{ model }}Model;
+
+/**
+ * @extends Factory<{{ model }}Model>
+ */
+final class {{ model }}ModelFactory extends Factory
+{
+    protected $model = {{ model }}Model::class;
+
+    public function definition(): array
+    {
+        return [
+            'id' => {{ model }}Id::generate()->value,
+        ];
+    }
+}

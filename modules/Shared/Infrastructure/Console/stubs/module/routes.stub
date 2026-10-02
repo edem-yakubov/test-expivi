@@ -1,0 +1,10 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+
+// Served under /api/v1 with the "api" middleware group (see ModuleServiceProvider). Document every route in
+// docs/openapi.yaml: feature tests check each API response against it.
+
+Route::middleware('auth:sanctum')->group(function (): void {
+    //
+});

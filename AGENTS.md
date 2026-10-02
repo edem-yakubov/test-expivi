@@ -84,10 +84,14 @@ Dependency rules. No tool enforces them (Deptrac was rejected in D1.4), so check
 
 - Every file in `modules/` starts with `declare(strict_types=1);`. Classes are `final` unless built for extension;
   value objects and events are `readonly`.
-- **New module:** add `modules/<Module>/Infrastructure/Provider/<Module>ServiceProvider.php` extending
-  `Modules\Shared\Infrastructure\Provider\ModuleServiceProvider` and register it in `bootstrap/providers.php`.
-  Routes go in `Infrastructure/Http/routes.php` (served under `/api/v1` with the `api` middleware), migrations in
-  `Infrastructure/Persistence/Migrations/`, port bindings in the provider's `$bindings`.
+- **New module:** run `php artisan make:module <Module>` (D12.1). It creates the layout and
+  `modules/<Module>/Infrastructure/Provider/<Module>ServiceProvider.php` (extending
+  `Modules\Shared\Infrastructure\Provider\ModuleServiceProvider`) and registers it in `bootstrap/providers.php`.
+  `--model=<Name>` adds an aggregate skeleton (domain model, id, repository port, Eloquent model, mapper and
+  repository adapter, bound in the provider with a morph alias); `--migration`, `--factory` and `--controller` add
+  those, `--all` adds everything. On an existing module it only adds missing files and prints the provider lines
+  to paste (D12.2). Routes go in `Infrastructure/Http/routes.php` (served under `/api/v1` with the `api`
+  middleware), migrations in `Infrastructure/Persistence/Migrations/`, port bindings in the provider's `$bindings`.
 - **Write handlers:** do the work inside `TransactionManager::run()`, save the aggregate, then
   `EventBus::publish(...$aggregate->releaseEvents())` inside the same transaction (dispatch happens after
   commit). Read the time from `Clock` and pass it into the domain.
@@ -130,8 +134,8 @@ Dependency rules. No tool enforces them (Deptrac was rejected in D1.4), so check
 - **API responses:** use Laravel Data objects instead of Eloquent API Resources (Eloquent must not leak out of
   Infrastructure).
 - **Frontend:** there is none (D1.3). Ignore the Boost block's frontend bundling / Vite hints.
-- **Generators:** `php artisan make:*` writes into `app/`. Module classes are created by hand, following their
-  sibling files.
+- **Generators:** `php artisan make:*` writes into `app/`. In modules, use `php artisan make:module` for a module
+  and its aggregate skeletons; other module classes are created by hand, following their sibling files.
 
 <laravel-boost-guidelines>
 === foundation rules ===

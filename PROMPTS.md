@@ -21,6 +21,7 @@ Maintained according to the rule in [`CLAUDE.md`](CLAUDE.md) / [`AGENTS.md`](AGE
 | 11 | 2026-09-30 | Accept bulk delete (D10.1) and finish with Step 11 |
 | 12 | 2026-09-30 | Question: how is the OpenAPI document generated? |
 | 13 | 2026-09-30 | Bug report: creating a post with media offers only "picture", not "video" |
+| 14 | 2026-10-02 | Artisan command that scaffolds a new module, with options for migration, controller, models |
 
 ## Session summary
 
@@ -384,3 +385,31 @@ on creating posts with media i cant select "video" , there only picture provided
   fields empty) creates video, picture and text posts; a video post without a link gets a 422. The test posts were
   deleted afterwards.
 - Added a feature test for a video post sent the way the docs form sends it.
+
+---
+
+## #14 — 2026-10-02 — Artisan command that scaffolds a new module, with options for migration, controller, models
+
+**Agent:** Claude Code (Claude Opus 5.5), after all plan steps were finished
+
+**Prompt:**
+
+```text
+lets make tinker command for creating new module. there also should be options for migration / controller / models etc
+```
+
+**Outcome:** Built `php artisan make:module` in the Shared module (an Artisan command: tinker is the interactive
+shell, generators are Artisan commands).
+
+- Decisions: empty skeletons in Laravel `make:*` style rather than a working endpoint slice (D12.1); on an existing
+  module only missing files are added, and the provider lines they need are printed rather than patched (D12.2).
+- `make:module Blog` creates the layout (empty folders keep a `.gitkeep`) and `BlogServiceProvider`, registered last
+  in `bootstrap/providers.php`. `--model=Article` adds the aggregate, its id and repository port, the Eloquent model,
+  mapper and repository adapter, bound in the provider with a morph alias. `--migration`, `--factory`,
+  `--controller` (empty controller and routes file) and `--all` add the rest; `--force` overwrites everything
+  except the provider and `routes.php`.
+- Imports are sorted the way Pint expects, so generated code passes the QA gates as it is. Checked by generating two
+  modules in the real project: Pint, Larastan level 8 and the full suite passed, and a smoke test saved, loaded and
+  removed through the generated repository. The generated modules were deleted afterwards.
+- Six integration tests run the command against a scratch directory; 246 tests green. AGENTS.md, the README and the
+  plan point to the command.

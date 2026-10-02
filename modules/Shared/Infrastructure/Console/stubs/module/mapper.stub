@@ -1,0 +1,26 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\{{ module }}\Infrastructure\Persistence;
+
+use Modules\{{ module }}\Domain\Model\{{ model }};
+use Modules\{{ module }}\Domain\Model\{{ model }}Id;
+
+final class {{ model }}Mapper
+{
+    public static function toDomain({{ model }}Model $model): {{ model }}
+    {
+        return {{ model }}::reconstitute({{ model }}Id::fromString($model->id));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function toAttributes({{ model }} ${{ modelVariable }}): array
+    {
+        return [
+            'id' => ${{ modelVariable }}->id->value,
+        ];
+    }
+}

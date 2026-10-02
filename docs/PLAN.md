@@ -22,6 +22,7 @@
 | 9 | Public profile: posts, liked posts, comments | ✅ |
 | 10 | Bonus: bulk delete with storage consistency | ✅ |
 | 11 | API docs, seed data, README, AI-trail wrap-up | ✅ |
+| 12 | Module generator `make:module` (after the plan, prompt #14) | ✅ |
 
 ---
 
@@ -325,6 +326,18 @@ Spatie internals (image resizing itself).
 - [x] Session summary in `PROMPTS.md`
 - Done: 239 tests (96 unit, 32 integration, 111 feature); Pint, Larastan level 8 and CI green
 
+### Step 12 — Module generator ✅ (after the plan, prompt #14)
+
+- [x] `php artisan make:module <Name>`: the module layout and its provider, registered in `bootstrap/providers.php`
+  (**D12.1**)
+- [x] `--model=` (aggregate, id, repository port, Eloquent model, mapper and repository adapter, bound in the
+  provider with a morph alias), `--migration`, `--factory`, `--controller` (empty controller and routes file),
+  `--all`, `--force`
+- [x] On an existing module, only missing files are added; the provider and `routes.php` are never overwritten, and
+  the wiring they need is printed instead (**D12.2**)
+- Done: 246 tests (96 unit, 38 integration, 112 feature); generated modules pass Pint, Larastan level 8 and the
+  suite as generated
+
 ## 9. Decision log
 
 Status: **Fixed** (given by the user) · **Proposed** (awaiting decision) · **Accepted** · **Rejected**.
@@ -384,6 +397,13 @@ Accepted architectural decisions get an ADR in [`docs/adr/`](adr/).
 | D9.1 | Profile shape | header + separate paginated lists · one aggregated response | separate lists: each is unbounded and needs its own pagination | **Accepted** (prompt #10) |
 | D10.1 | Bulk delete semantics | best-effort with per-item result (`deleted` / `not_found` / `forbidden`) · all-or-nothing | best-effort, max 100 ids, owned posts deleted in one transaction, files cleaned after commit | **Accepted** (prompt #11): `POST /posts/bulk-delete`, plus an `images:prune-orphans` sweeper |
 | D11.1 | API documentation | hand-written OpenAPI 3.1 + contract tests · Scramble (laravel-data support is paid) · Postman only | hand-written OpenAPI validated in feature tests (docs can't drift), served with a UI at `/docs` | **Accepted early** (prompt #7), so the spec grows with every step. OpenAPI **3.0.3**, since the PHP validators don't support 3.1 (ADR-0007) |
+
+### Step 12 — module generator (after the plan)
+
+| ID | Decision | Options | Recommendation | Status |
+|----|----------|---------|----------------|--------|
+| D12.1 | What `make:module` generates | working slice (create/show endpoint with DTOs, handlers, OpenAPI entries and tests) · empty skeletons (Laravel `make:*` style) | working slice | **Accepted: empty skeletons** (prompt #14): the layout, the provider and its wiring, and skeleton classes; no endpoints, fields, handlers, OpenAPI entries or tests |
+| D12.2 | Running it on an existing module | add the missing files, never overwrite without `--force` · new modules only | add missing files; provider lines are printed to paste, since a hand-edited provider can't be patched safely | **Accepted** (prompt #14) |
 
 ## 10. Out of scope (candidates for "with more time")
 

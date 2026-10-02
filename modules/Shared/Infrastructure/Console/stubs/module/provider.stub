@@ -1,0 +1,15 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\{{ module }}\Infrastructure\Provider;
+
+use Modules\Shared\Infrastructure\Provider\ModuleServiceProvider;
+
+final class {{ module }}ServiceProvider extends ModuleServiceProvider
+{
+    /**
+     * @var array<class-string, class-string>
+     */
+    public array $bindings = [];
+}

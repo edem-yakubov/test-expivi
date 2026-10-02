@@ -1,0 +1,17 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\{{ module }}\Domain\Repository;
+
+use Modules\{{ module }}\Domain\Model\{{ model }};
+use Modules\{{ module }}\Domain\Model\{{ model }}Id;
+
+interface {{ model }}Repository
+{
+    public function save({{ model }} ${{ modelVariable }}): void;
+
+    public function byId({{ model }}Id $id): ?{{ model }};
+
+    public function remove({{ model }} ${{ modelVariable }}): void;
+}

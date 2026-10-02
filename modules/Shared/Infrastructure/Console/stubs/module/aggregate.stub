@@ -1,0 +1,28 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\{{ module }}\Domain\Model;
+
+use Modules\Shared\Domain\Model\AggregateRoot;
+
+/**
+ * Aggregate root: enforce the invariants here and record domain events with recordThat(). Handlers save it
+ * through {{ model }}Repository, then publish the released events.
+ */
+final class {{ model }} extends AggregateRoot
+{
+    private function __construct(
+        public readonly {{ model }}Id $id,
+    ) {}
+
+    public static function create({{ model }}Id $id): self
+    {
+        return new self($id);
+    }
+
+    public static function reconstitute({{ model }}Id $id): self
+    {
+        return new self($id);
+    }
+}
