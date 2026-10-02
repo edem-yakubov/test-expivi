@@ -13,9 +13,9 @@ use Illuminate\Database\Eloquent\Model;
 use Modules\{{ module }}\Infrastructure\Persistence\Factories\{{ model }}ModelFactory;
 
 /**
- * Persistence model of the {{ table }} table. Not a domain object: the rules live in the {{ model }} aggregate, and
- * Eloquent{{ model }}Repository maps between the two. Unguarded because only {{ model }}Mapper fills it, never request
- * input.
+ * Persistence model of the {{ table }} table. Not a domain object: the rules live in the
+ * {{ model }} aggregate, and Eloquent{{ model }}Repository maps between the two. Unguarded
+ * because only {{ model }}Mapper fills it, never request input.
  *
  * @property string $id
  * @property CarbonImmutable $created_at

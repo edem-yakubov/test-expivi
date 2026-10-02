@@ -29,7 +29,8 @@
         "mockery/mockery": "^1.6",
         "nunomaduro/collision": "^8.6",
         "osteel/openapi-httpfoundation-testing": "^0.15",
-        "phpunit/phpunit": "^13.3"
+        "phpunit/phpunit": "^13.3",
+        "symplify/easy-coding-standard": "^13.3"
     },
     "autoload": {
         "psr-4": {
@@ -55,8 +56,16 @@
             "@php artisan storage:link",
             "@php artisan migrate --force"
         ],
-        "lint": "pint --test",
-        "format": "pint",
+        "lint": [
+            "ecs check --no-progress-bar",
+            "pint --test"
+        ],
+        "format": [
+            "ecs check --fix --no-progress-bar",
+            "pint",
+            "ecs check --fix --no-progress-bar",
+            "pint"
+        ],
         "analyse": "phpstan analyse --memory-limit=1G --no-progress",
         "test": [
             "@php artisan config:clear --ansi @no_additional_args",

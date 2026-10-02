@@ -45,10 +45,15 @@ unit integration feature:
 		$(PHP) artisan test --compact $(if $(MODULE),modules/$(MODULE)/Tests/$(SUITE),--testsuite=$(SUITE)) $(if $(FILTER),--filter='$(FILTER)'); \
 	fi
 
-lint: ## Check the code style without changing files, as CI does
+lint: ## Check the code style without changing files, as CI does: ECS layout rules, then Pint
+	$(PHP) vendor/bin/ecs check --no-progress-bar $(SCOPE)
 	$(PHP) vendor/bin/pint --test $(SCOPE)
 
-pint: ## Fix the code style
+# Twice: Pint's indentation can push a line over the limit, and splitting a long list exposes chains to split
+pint: ## Fix the code style: ECS layout rules (chained calls, line length), then Pint
+	$(PHP) vendor/bin/ecs check --fix --no-progress-bar $(SCOPE)
+	$(PHP) vendor/bin/pint $(SCOPE)
+	$(PHP) vendor/bin/ecs check --fix --no-progress-bar $(SCOPE)
 	$(PHP) vendor/bin/pint $(SCOPE)
 
 stan: ## Static analysis (Larastan, level 8)

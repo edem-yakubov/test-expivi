@@ -49,8 +49,9 @@ Instructions for every AI agent working in this repository (Claude Code, Junie, 
   storage, replaces MinIO) and a `queue` worker container.
 - **API only** (D1.3): no Vite, Tailwind, npm or Blade pages.
 - **QA gates** (D1.4): Pint, Larastan level 8, PHPUnit, run locally via `make ci` (or `composer ci`) and on
-  GitHub Actions for every push. No Deptrac. `make test|lint|pint|stan MODULE=<Name>` (or `make <target>` inside
-  the module) scopes a gate to one module; `make help` lists the targets.
+  GitHub Actions for every push. No Deptrac. ECS adds two layout rules Pint lacks (D14.1, configured in `ecs.php`);
+  `make pint` applies ECS and Pint, `make lint` checks both. `make test|lint|pint|stan MODULE=<Name>` (or
+  `make <target>` inside the module) scopes a gate to one module; `make help` lists the targets.
 - The auth mechanism and the other open choices: see the decision log in `docs/PLAN.md`. Don't assume them until
   they are *Accepted*.
 
@@ -70,7 +71,8 @@ Business code lives in modules under `modules/`, namespace `Modules\<Module>\…
   module's `Provider/` that binds ports to adapters. Eloquent models are persistence models only; repositories map
   them to and from pure domain objects (D2.4).
 - **`Tests/`**: `Unit/` (no framework boot), `Integration/` (adapters against a real DB), `Feature/` (HTTP)
-  (D2.6). The top-level `tests/` holds only shared base classes.
+  (D2.6). The top-level `tests/` holds only shared test infrastructure (the base `TestCase`, the OpenAPI contract
+  check) and the project's own ECS checkers (`tests/CodingStandard`).
 
 Dependency rules. No tool enforces them (Deptrac was rejected in D1.4), so check every change against them:
 
@@ -85,6 +87,10 @@ Dependency rules. No tool enforces them (Deptrac was rejected in D1.4), so check
 
 - Every file in `modules/` starts with `declare(strict_types=1);`. Classes are `final` unless built for extension;
   value objects and events are `readonly`.
+- **Layout** (D14.1, D14.2): lines are at most 120 characters, and a method called on the result of another call
+  starts on its own line (`Post::query()` / `->latest()` / `->get()` on three lines). The exception is a chain
+  inside a one-line argument list, array or condition, which stays inline while the line fits. `make pint` applies
+  both rules; long comments, strings and conditions are wrapped by hand.
 - **New module:** run `php artisan make:module <Module>` (D12.1). It creates the layout, the module's Makefile and
   `modules/<Module>/Infrastructure/Provider/<Module>ServiceProvider.php` (extending
   `Modules\Shared\Infrastructure\Provider\ModuleServiceProvider`) and registers it in `bootstrap/providers.php`.
@@ -128,8 +134,8 @@ Dependency rules. No tool enforces them (Deptrac was rejected in D1.4), so check
 - **Folders:** the base folders `modules/` (business modules) and `docs/` are approved.
 - **Errors:** API errors are RFC 9457 `application/problem+json` (D2.7), rendered centrally from the domain
   exception hierarchy in `Modules\Shared`. Throw domain exceptions; never build error JSON in controllers.
-- **Dependencies:** the packages named in this file and in `docs/PLAN.md` Step 1 are approved. Anything else still
-  needs the user's approval.
+- **Dependencies:** the packages named in this file and in `docs/PLAN.md` Step 1 are approved, plus
+  `symplify/easy-coding-standard` (D14.1). Anything else still needs the user's approval.
 - **Documentation:** `README.md`, `PROMPTS.md`, `docs/PLAN.md`, `docs/adr/*` and the OpenAPI spec were explicitly
   requested. Keep them current.
 - **API responses:** use Laravel Data objects instead of Eloquent API Resources (Eloquent must not leak out of

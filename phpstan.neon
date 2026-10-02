@@ -19,3 +19,6 @@ parameters:
         - database
         - routes
         - tests
+    # The ECS fixer extends PHP-CS-Fixer, which only exists inside ECS's own package
+    excludePaths:
+        - tests/CodingStandard

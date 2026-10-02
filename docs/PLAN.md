@@ -24,6 +24,7 @@
 | 11 | API docs, seed data, README, AI-trail wrap-up | ✅ |
 | 12 | Module generator `make:module` (after the plan, prompt #14) | ✅ |
 | 13 | Makefile: QA gates for the project or one module (prompt #15) | ✅ |
+| 14 | Layout rules: one chained call per line, 120-character lines (prompt #16) | ✅ |
 
 ---
 
@@ -184,6 +185,8 @@ Spatie internals (image resizing itself).
   all three.
 - The root `Makefile` runs the same gates through Sail (`make ci`, `make test`, `make lint`, `make pint`,
   `make stan`), for the whole project or one module (`MODULE=Post`, or the module's own Makefile) (Step 13).
+- ECS (`ecs.php`) adds two layout rules to Pint: one chained call per line and at most 120 characters per line.
+  `composer lint` / `make lint` check them, `composer format` / `make pint` apply them (Step 14).
 - GitHub Actions runs the same gates with PostgreSQL + Redis service containers on every push to `main`.
 - Definition of Done for each step: tests green, all gates green, OpenAPI updated for new endpoints, ADR written
   for accepted decisions, plan status and `PROMPTS.md` outcome updated, commits pushed to `main`.
@@ -348,6 +351,16 @@ Spatie internals (image resizing itself).
 - [x] Every target takes `MODULE=<Name>`; each module also has a Makefile that runs the root targets for itself
   (`make test` inside `modules/Post`). `make:module` creates it, and created the existing modules' copies
 
+### Step 14 — Layout rules ✅ (prompt #16)
+
+- [x] ECS next to Pint, limited to layout rules (**D14.1**): a project fixer puts every call on another call's
+  result on its own line (Symplify's own fixer skips static and function-call chains); Symplify's LineLengthFixer
+  splits long argument, parameter and array lists; a line-length sniff fails on any line over 120 (**D14.2**)
+- [x] The whole codebase reformatted once in a separate `style:` commit, listed in `.git-blame-ignore-revs`; long
+  comments, strings, attributes and conditions wrapped by hand
+- [x] `make lint` / `composer lint` (and so CI) check the rules; `make pint` / `composer format` apply them. The
+  `make:module` stubs follow them, so generated modules pass as generated
+
 ## 9. Decision log
 
 Status: **Fixed** (given by the user) · **Proposed** (awaiting decision) · **Accepted** · **Rejected**.
@@ -414,6 +427,13 @@ Accepted architectural decisions get an ADR in [`docs/adr/`](adr/).
 |----|----------|---------|----------------|--------|
 | D12.1 | What `make:module` generates | working slice (create/show endpoint with DTOs, handlers, OpenAPI entries and tests) · empty skeletons (Laravel `make:*` style) | working slice | **Accepted: empty skeletons** (prompt #14): the layout, the provider and its wiring, and skeleton classes; no endpoints, fields, handlers, OpenAPI entries or tests |
 | D12.2 | Running it on an existing module | add the missing files, never overwrite without `--force` · new modules only | add missing files; provider lines are printed to paste, since a hand-edited provider can't be patched safely | **Accepted** (prompt #14) |
+
+### Step 14 — code layout rules (after the plan)
+
+| ID | Decision | Options | Recommendation | Status |
+|----|----------|---------|----------------|--------|
+| D14.1 | Enforcing "each chained call on its own line" and a line limit (Pint's rules can't, PHPStan has no layout rules) | ECS with Symplify's fixers next to Pint (new dev package, auto-fixes) · custom PHPStan rules (check only, fixes by hand) | ECS, limited to these rules so it doesn't overlap Pint | **Accepted** (prompt #16): `symplify/easy-coding-standard` approved |
+| D14.2 | Maximum line length | 120 · 100 · 80 | 120: PSR-12's soft limit, where the docblocks already wrap | **Accepted** (prompt #16) |
 
 ## 10. Out of scope (candidates for "with more time")
 

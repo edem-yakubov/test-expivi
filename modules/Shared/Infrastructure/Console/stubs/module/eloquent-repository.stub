@@ -12,20 +12,24 @@ final readonly class Eloquent{{ model }}Repository implements {{ model }}Reposit
 {
     public function save({{ model }} ${{ modelVariable }}): void
     {
-        $model = {{ model }}Model::query()->find(${{ modelVariable }}->id->value) ?? new {{ model }}Model;
+        $model = {{ model }}Model::query()
+            ->find(${{ modelVariable }}->id->value) ?? new {{ model }}Model;
         $model->fill({{ model }}Mapper::toAttributes(${{ modelVariable }}));
         $model->save();
     }
 
     public function byId({{ model }}Id $id): ?{{ model }}
     {
-        $model = {{ model }}Model::query()->find($id->value);
+        $model = {{ model }}Model::query()
+            ->find($id->value);
 
         return $model === null ? null : {{ model }}Mapper::toDomain($model);
     }
 
     public function remove({{ model }} ${{ modelVariable }}): void
     {
-        {{ model }}Model::query()->whereKey(${{ modelVariable }}->id->value)->delete();
+        {{ model }}Model::query()
+            ->whereKey(${{ modelVariable }}->id->value)
+            ->delete();
     }
 }
