@@ -58,11 +58,18 @@ curl -s 'http://localhost:8000/api/v1/posts?q=helo' -H 'Accept: application/json
 ## Run the tests
 
 ```bash
-vendor/bin/sail composer ci       # Pint (style) + Larastan level 8 + PHPUnit
-vendor/bin/sail artisan test      # tests only; --testsuite=Unit|Integration|Feature for one level
-vendor/bin/sail composer format   # fix code style
+make ci                     # what CI runs: Pint check + Larastan level 8 + PHPUnit
+make test                   # tests only; make unit, integration or feature for one level
+make test MODULE=Post       # one module, the same as running `make test` inside modules/Post
+make test FILTER=timeline   # only tests whose name matches
+make pint                   # fix the code style (make lint only checks it)
+make stan                   # Larastan level 8
+make help                   # every target, and the module names
 ```
 
+- **Make targets:** they run the commands through Sail (`PHP=php` runs them on the host), and every target takes
+  `MODULE=<Name>`. Each module has its own small Makefile for the same targets; `make:module` creates it.
+  `vendor/bin/sail composer ci` does the same as `make ci`.
 - **Where tests run:** through Sail. They use the separate PostgreSQL `testing` database, which is only reachable
   inside the Docker network.
 - **CI:** GitHub Actions runs the same checks, with PostgreSQL and Redis, on every push to `main`.

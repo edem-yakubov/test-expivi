@@ -61,6 +61,9 @@ final class MakeModuleCommandTest extends TestCase
         $this->assertFileExists($this->path('Blog/Domain/Model/.gitkeep'));
         $this->assertFileExists($this->path('Blog/Tests/Feature/.gitkeep'));
 
+        // make only accepts tab-indented recipes
+        $this->assertStringContainsString("\n\t@\$(MAKE) --no-print-directory -C \"\$(ROOT)\" \$@ MODULE=\$(MODULE)\n", $this->read('Blog/Makefile'));
+
         $providers = require $this->root.'/providers.php';
         $this->assertIsArray($providers);
         $this->assertSame('Modules\Blog\Infrastructure\Provider\BlogServiceProvider', $providers[array_key_last($providers)]);

@@ -30,8 +30,8 @@ Instructions for every AI agent working in this repository (Claude Code, Junie, 
 4. **Real history, straight to `main`.** Small, meaningful commits using Conventional Commits (`feat(post): …`,
    `test(like): …`), committed and pushed directly to `main` on `origin`. No feature branches or PRs (D1.5).
    Never squash and never rewrite pushed history: reviewers want the real commit trail.
-5. **Done means verified.** A change is done when its tests and the QA gates pass (`composer ci` once Step 1 is in
-   place) and the docs it touches (plan status, OpenAPI, README, ADRs) are updated.
+5. **Done means verified.** A change is done when its tests and the QA gates pass (`make ci`) and the docs it
+   touches (plan status, OpenAPI, README, ADRs) are updated.
 
 ## Fixed technical decisions
 
@@ -48,8 +48,9 @@ Instructions for every AI agent working in this repository (Claude Code, Junie, 
 - **Sail services** (D1.2): `pgsql`, `redis` (queues + cache), `mailpit` (mail preview), `rustfs` (S3-compatible
   storage, replaces MinIO) and a `queue` worker container.
 - **API only** (D1.3): no Vite, Tailwind, npm or Blade pages.
-- **QA gates** (D1.4): Pint, Larastan level 8, PHPUnit, run locally via `composer ci` and on GitHub Actions for
-  every push. No Deptrac.
+- **QA gates** (D1.4): Pint, Larastan level 8, PHPUnit, run locally via `make ci` (or `composer ci`) and on
+  GitHub Actions for every push. No Deptrac. `make test|lint|pint|stan MODULE=<Name>` (or `make <target>` inside
+  the module) scopes a gate to one module; `make help` lists the targets.
 - The auth mechanism and the other open choices: see the decision log in `docs/PLAN.md`. Don't assume them until
   they are *Accepted*.
 
@@ -84,7 +85,7 @@ Dependency rules. No tool enforces them (Deptrac was rejected in D1.4), so check
 
 - Every file in `modules/` starts with `declare(strict_types=1);`. Classes are `final` unless built for extension;
   value objects and events are `readonly`.
-- **New module:** run `php artisan make:module <Module>` (D12.1). It creates the layout and
+- **New module:** run `php artisan make:module <Module>` (D12.1). It creates the layout, the module's Makefile and
   `modules/<Module>/Infrastructure/Provider/<Module>ServiceProvider.php` (extending
   `Modules\Shared\Infrastructure\Provider\ModuleServiceProvider`) and registers it in `bootstrap/providers.php`.
   `--model=<Name>` adds an aggregate skeleton (domain model, id, repository port, Eloquent model, mapper and

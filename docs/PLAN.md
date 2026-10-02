@@ -23,6 +23,7 @@
 | 10 | Bonus: bulk delete with storage consistency | ✅ |
 | 11 | API docs, seed data, README, AI-trail wrap-up | ✅ |
 | 12 | Module generator `make:module` (after the plan, prompt #14) | ✅ |
+| 13 | Makefile: QA gates for the project or one module (prompt #15) | ✅ |
 
 ---
 
@@ -181,6 +182,8 @@ Spatie internals (image resizing itself).
 
 - `composer lint` (Pint), `composer analyse` (Larastan, level 8), `composer test` (PHPUnit); `composer ci` runs
   all three.
+- The root `Makefile` runs the same gates through Sail (`make ci`, `make test`, `make lint`, `make pint`,
+  `make stan`), for the whole project or one module (`MODULE=Post`, or the module's own Makefile) (Step 13).
 - GitHub Actions runs the same gates with PostgreSQL + Redis service containers on every push to `main`.
 - Definition of Done for each step: tests green, all gates green, OpenAPI updated for new endpoints, ADR written
   for accepted decisions, plan status and `PROMPTS.md` outcome updated, commits pushed to `main`.
@@ -337,6 +340,13 @@ Spatie internals (image resizing itself).
   the wiring they need is printed instead (**D12.2**)
 - Done: 246 tests (96 unit, 38 integration, 112 feature); generated modules pass Pint, Larastan level 8 and the
   suite as generated
+
+### Step 13 — Makefile ✅ (prompt #15)
+
+- [x] Root `Makefile`: `test`, `unit`, `integration`, `feature`, `lint`, `pint`, `stan`, `ci` and `help`, through
+  Sail by default (`PHP=php` for the host); `FILTER=` narrows the tests
+- [x] Every target takes `MODULE=<Name>`; each module also has a Makefile that runs the root targets for itself
+  (`make test` inside `modules/Post`). `make:module` creates it, and created the existing modules' copies
 
 ## 9. Decision log
 

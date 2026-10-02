@@ -10,9 +10,10 @@ use Illuminate\Support\Str;
 use PhpToken;
 
 /**
- * Scaffolds a module: the layout from AGENTS.md and a provider registered in bootstrap/providers.php, plus optional
- * skeletons for one aggregate (D12.1). Files that already exist are kept, so it also adds pieces to an existing
- * module (D12.2). --force overwrites them, except the provider and routes.php, which hold the whole module's wiring.
+ * Scaffolds a module: the layout from AGENTS.md, a provider registered in bootstrap/providers.php and a Makefile
+ * that runs the root Makefile's targets for the module, plus optional skeletons for one aggregate (D12.1). Files
+ * that already exist are kept, so it also adds pieces to an existing module (D12.2). --force overwrites them, except
+ * the provider and routes.php, which hold the whole module's wiring.
  */
 final class MakeModuleCommand extends Command
 {
@@ -99,6 +100,7 @@ final class MakeModuleCommand extends Command
 
         $provider = "Infrastructure/Provider/{$module}ServiceProvider.php";
         $this->generate($provider, $withModel ? 'provider.model' : 'provider', overwrite: false);
+        $this->generate('Makefile', 'Makefile');
 
         if ($withModel) {
             $this->generate("Domain/Model/{$model}.php", 'aggregate');
