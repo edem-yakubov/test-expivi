@@ -61,9 +61,9 @@
             "pint --test"
         ],
         "format": [
-            "ecs check --fix --no-progress-bar",
+            "ecs check --fix --no-progress-bar || true",
             "pint",
-            "ecs check --fix --no-progress-bar",
+            "ecs check --fix --no-progress-bar || true",
             "pint"
         ],
         "analyse": "phpstan analyse --memory-limit=1G --no-progress",

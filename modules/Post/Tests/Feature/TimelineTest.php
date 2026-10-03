@@ -38,7 +38,8 @@ final class TimelineTest extends TestCase
     public function test_lists_posts_newest_first_with_what_a_client_needs_to_render_them(): void
     {
         $older = $this->postAt(1, ['text' => 'older']);
-        $newer = $this->postAt(2, ['text' => 'newer', 'likes_count' => 3]);
+        $newer = $this->postAt(2, ['text' => 'newer']);
+        $this->likedBy($newer, 3);
 
         $this->getJson('/api/v1/posts')
             ->assertOk()
@@ -125,7 +126,7 @@ final class TimelineTest extends TestCase
         $this->assertSame([], $this->searchIds('_'));
     }
 
-    public function test_a_page_costs_three_queries_however_many_posts_and_pictures_it_shows(): void
+    public function test_a_page_costs_a_fixed_number_of_queries_however_many_posts_and_pictures_it_shows(): void
     {
         Storage::fake('public');
         Queue::fake();
@@ -144,7 +145,15 @@ final class TimelineTest extends TestCase
             ->assertOk()
             ->assertJsonCount(20, 'data');
 
-        // posts with authors, type rows and the viewer's likes; then images; then their media files
+        // The posts with authors, type rows and the viewer's likes; the counts the cache doesn't hold yet, one grouped
+        // query per table; the images; their media files
+        $this->assertCount(5, DB::getQueryLog());
+
+        DB::flushQueryLog();
+        $this->getJson('/api/v1/posts')
+            ->assertOk();
+
+        // The counts now come from the cache
         $this->assertCount(3, DB::getQueryLog());
     }
 
@@ -156,6 +165,19 @@ final class TimelineTest extends TestCase
         $this->withHeader('Authorization', 'Bearer invalid')
             ->getJson('/api/v1/posts')
             ->assertUnauthorized();
+    }
+
+    private function likedBy(PostModel $post, int $fans): void
+    {
+        foreach (UserModel::factory()->count($fans)->create() as $fan) {
+            DB::table('likes')
+                ->insert([
+                    'id' => (string) Str::uuid7(),
+                    'post_id' => $post->id,
+                    'user_id' => $fan->id,
+                    'created_at' => now(),
+                ]);
+        }
     }
 
     /**

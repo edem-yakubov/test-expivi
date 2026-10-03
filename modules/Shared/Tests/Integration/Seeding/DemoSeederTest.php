@@ -9,6 +9,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Modules\Post\Application\Contract\PostCounters;
+use Modules\Shared\Domain\Model\PostId;
 use Tests\TestCase;
 
 final class DemoSeederTest extends TestCase
@@ -26,7 +28,14 @@ final class DemoSeederTest extends TestCase
         $this->assertSame(24, DB::table('posts')->count());
         $this->assertSame(6, DB::table('post_pictures')->count());
         $this->assertSame(6, DB::table('images')->where('status', 'ready')->count());
-        $this->assertSame((int) DB::table('likes')->count(), (int) DB::table('posts')->sum('likes_count'));
-        $this->assertSame((int) DB::table('comments')->count(), (int) DB::table('posts')->sum('comments_count'));
+
+        // The handlers moved the cached counts after each commit; they add up to the rows
+        $postIds = DB::table('posts')
+            ->pluck('id')
+            ->map(fn (string $id): PostId => PostId::fromString($id));
+        $counts = $this->app->make(PostCounters::class)
+            ->countsOf(array_values($postIds->all()));
+        $this->assertSame(DB::table('likes')->count(), array_sum(array_column($counts, 'likes')));
+        $this->assertSame(DB::table('comments')->count(), array_sum(array_column($counts, 'comments')));
     }
 }

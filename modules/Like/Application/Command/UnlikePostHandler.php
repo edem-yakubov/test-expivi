@@ -23,21 +23,23 @@ final readonly class UnlikePostHandler
     ) {}
 
     /**
-     * Idempotent: unliking a post that isn't liked changes nothing.
+     * Idempotent: unliking a post that isn't liked changes nothing. The cached count moves only once the removal is
+     * committed (D15.1).
      *
      * @throws PostNotFound
      */
     public function handle(PostId $postId, UserId $actor): LikeStateView
     {
-        return $this->transactions->run(function () use ($postId, $actor): LikeStateView {
+        $removed = $this->transactions->run(function () use ($postId, $actor): bool {
             if ($this->posts->authorOf($postId) === null) {
                 throw PostNotFound::create();
             }
 
-            $removed = $this->likes->remove($postId, $actor);
-            $count = $removed ? $this->counters->decrementLikes($postId) : $this->counters->likes($postId);
-
-            return new LikeStateView($postId->value, false, $count);
+            return $this->likes->remove($postId, $actor);
         });
+
+        $count = $removed ? $this->counters->decrementLikes($postId) : $this->counters->likes($postId);
+
+        return new LikeStateView($postId->value, false, $count);
     }
 }

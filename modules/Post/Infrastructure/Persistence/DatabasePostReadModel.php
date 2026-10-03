@@ -10,6 +10,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Modules\Media\Application\Contract\ImageLibrary;
 use Modules\Media\Application\Contract\ImageView;
+use Modules\Post\Application\Contract\PostCounters;
 use Modules\Post\Application\Data\AuthorView;
 use Modules\Post\Application\Data\PostPage;
 use Modules\Post\Application\Data\PostView;
@@ -24,13 +25,15 @@ use stdClass;
 
 /**
  * Builds post views without hydrating aggregates: one SQL query for the posts, their authors (a read-only join on the
- * Identity module's users table) and type rows, plus one batch lookup of picture images through the Media contract.
+ * Identity module's users table) and type rows, plus two batch lookups: picture images through the Media contract,
+ * and like and comment counts from the cache (D15.1).
  */
 final readonly class DatabasePostReadModel implements PostReadModel
 {
     public function __construct(
         private DatabaseManager $database,
         private ImageLibrary $images,
+        private PostCounters $counters,
     ) {}
 
     public function find(PostId $postId, UserId $viewer): ?PostView
@@ -173,8 +176,14 @@ final readonly class DatabasePostReadModel implements PostReadModel
         }
 
         $images = $this->images->views($imageIds);
+        $counts = $this->counters->countsOf(
+            array_map(fn (stdClass $row): PostId => PostId::fromString($row->id), $rows)
+        );
 
-        return array_map(fn (stdClass $row): PostView => $this->toView($row, $viewer, $images), $rows);
+        return array_map(
+            fn (stdClass $row): PostView => $this->toView($row, $viewer, $images, $counts[$row->id]),
+            $rows,
+        );
     }
 
     private function baseQuery(UserId $viewer): Builder
@@ -193,8 +202,6 @@ final readonly class DatabasePostReadModel implements PostReadModel
                 'posts.id',
                 'posts.type',
                 'posts.text',
-                'posts.likes_count',
-                'posts.comments_count',
                 'posts.created_at',
                 'posts.author_id',
                 'authors.name as author_name',
@@ -209,8 +216,9 @@ final readonly class DatabasePostReadModel implements PostReadModel
 
     /**
      * @param  array<string, ImageView>  $images
+     * @param  array{likes: int, comments: int}  $counts
      */
-    private function toView(stdClass $row, UserId $viewer, array $images): PostView
+    private function toView(stdClass $row, UserId $viewer, array $images, array $counts): PostView
     {
         return new PostView(
             id: $row->id,
@@ -224,8 +232,8 @@ final readonly class DatabasePostReadModel implements PostReadModel
             ),
             video: $row->video_url === null ? null : new VideoView($row->video_url, $row->video_provider),
             picture: $row->picture_image_id === null ? null : ($images[$row->picture_image_id] ?? null),
-            likesCount: (int) $row->likes_count,
-            commentsCount: (int) $row->comments_count,
+            likesCount: $counts['likes'],
+            commentsCount: $counts['comments'],
             createdAt: CarbonImmutable::parse($row->created_at),
             viewer: new ViewerFlags(
                 canDelete: $row->author_id === $viewer->value,

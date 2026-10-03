@@ -39,4 +39,18 @@ final class FakePostCounters implements PostCounters
     {
         return $this->comments[$postId->value] = ($this->comments[$postId->value] ?? 0) - 1;
     }
+
+    public function countsOf(array $postIds): array
+    {
+        $counts = [];
+
+        foreach ($postIds as $postId) {
+            $counts[$postId->value] = [
+                'likes' => $this->likes[$postId->value] ?? 0,
+                'comments' => $this->comments[$postId->value] ?? 0,
+            ];
+        }
+
+        return $counts;
+    }
 }

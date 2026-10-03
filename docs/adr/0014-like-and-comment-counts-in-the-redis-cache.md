@@ -1,0 +1,54 @@
+# 0014 — Like and comment counts in the Redis cache
+
+- **Status:** Accepted
+- **Date:** 2026-10-03
+- **Decision IDs:** D15.1 (see [plan](../PLAN.md#9-decision-log)); supersedes the counters of ADR-0009 (D7.2) and
+  the `comments_count` column of ADR-0011
+
+## Context
+
+Every post shows how many likes and comments it has. ADR-0009 kept these as `posts.likes_count` and
+`posts.comments_count`, changed with `UPDATE … RETURNING` in the same transaction as the like or comment. That made
+the Like and Comment modules write to the Post module's table, added a second write and a row lock to every like (a
+popular post serialises its likes), and kept derived data in the posts table. The counts should live in Redis.
+
+## Options considered
+
+1. **Redis as the only store** (INCR/DECR, never recounted). Fastest, but Redis is configured as a cache here: a
+   flush, an eviction or a restart without persistence would lose the counts for good.
+2. **Invalidate on write, recount on read.** Each change deletes the cached count, and the next read counts the
+   rows. Always exact and simple, but a popular post is recounted after every like.
+3. **Rows as the truth, Redis as a cache of their counts.**
+
+## Decision
+
+Option 3:
+
+- The `likes` and `comments` rows are the truth. The counter columns are dropped by a migration whose `down()`
+  restores and backfills them.
+- Redis holds `posts:{id}:likes` and `posts:{id}:comments` through the Laravel cache store, so tests run on the array
+  store (and one test on the real Redis store). Keys expire after `posts.counters.ttl` (1 hour by default).
+- **Changes** go through the Post module's `PostCounters` contract as before, but only after the like or comment is
+  committed, never inside its transaction, so a rolled-back change is never counted. A change is an atomic
+  `INCRBY`/`DECRBY` of the cached count. If the cache didn't hold the count, the increment comes back as the change
+  itself (1 or −1); the count is then recounted from the rows instead, which also gives the key its expiry.
+- **Reads:** a list page (timeline, profile lists, poll) reads all its counts with one `MGET`; missing counts are
+  recounted with one grouped `COUNT` per table and cached. A timeline page costs three queries with cached counts
+  and five without, whatever its size.
+- The like endpoints still answer with the new count: the handler increments after the commit and returns what
+  Redis gives back.
+- `posts:reconcile-counters` now recounts every post from its rows and replaces the cached counts, e.g. after a
+  manual database edit. Day to day nothing needs it: missing counts are recounted on read, and every count expires.
+- Verified against the running stack: a seeded post's cached count matched its rows; a like moved it from 2 to 3
+  and the unlike back to 2, without resetting the key's expiry; after the key was deleted, the next read recounted
+  2 and cached it for another hour.
+
+## Consequences
+
+- Positive: likes and comments write only their own rows (one write, no lock on the post row); the posts table holds
+  no derived data; counts are served from memory; Redis can be flushed at any time without losing anything.
+- Negative: counts are eventually consistent. A crash between the commit and the cache update, or a recount racing
+  with a change, can leave a count off by one until it expires (at most `posts.counters.ttl`). Cold counts cost two
+  grouped queries per page. Redis is now on the read path of every post list.
+- With more time: extend the expiry of counts that are read often, and fall back to counting the rows when Redis is
+  unavailable.

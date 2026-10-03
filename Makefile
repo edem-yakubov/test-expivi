@@ -49,11 +49,12 @@ lint: ## Check the code style without changing files, as CI does: ECS layout rul
 	$(PHP) vendor/bin/ecs check --no-progress-bar $(SCOPE)
 	$(PHP) vendor/bin/pint --test $(SCOPE)
 
-# Twice: Pint's indentation can push a line over the limit, and splitting a long list exposes chains to split
+# Twice: Pint's indentation can push a line over the limit, and splitting a long list exposes chains to split.
+# ECS fails while a line it can't shorten is left ("-" carries on to Pint); make lint then lists what remains.
 pint: ## Fix the code style: ECS layout rules (chained calls, line length), then Pint
-	$(PHP) vendor/bin/ecs check --fix --no-progress-bar $(SCOPE)
+	-$(PHP) vendor/bin/ecs check --fix --no-progress-bar $(SCOPE)
 	$(PHP) vendor/bin/pint $(SCOPE)
-	$(PHP) vendor/bin/ecs check --fix --no-progress-bar $(SCOPE)
+	-$(PHP) vendor/bin/ecs check --fix --no-progress-bar $(SCOPE)
 	$(PHP) vendor/bin/pint $(SCOPE)
 
 stan: ## Static analysis (Larastan, level 8)

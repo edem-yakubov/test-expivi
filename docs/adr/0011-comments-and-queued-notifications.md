@@ -1,6 +1,7 @@
 # 0011 — Comments and queued email notifications
 
-- **Status:** Accepted
+- **Status:** Accepted; the `comments_count` column is superseded by
+  [0014](0014-like-and-comment-counts-in-the-redis-cache.md)
 - **Date:** 2026-09-30
 - **Decision IDs:** D8.1, D8.2 (see [plan](../PLAN.md#9-decision-log))
 
@@ -21,7 +22,8 @@ wait for it.
   (`/problems/not-comment-author`). This is the same rule and response as posts (ADR-0006), so the API is
   consistent. The post's author can't delete other people's comments either; moderation is out of scope.
 - `posts.comments_count` changes in the same transaction as the comment, through the Post module's
-  `PostCounters` contract (ADR-0009). `posts:reconcile-counters` fixes drift for both counters.
+  `PostCounters` contract (ADR-0009). `posts:reconcile-counters` fixes drift for both counters. *Since ADR-0014
+  the count lives in the Redis cache and changes after the comment is committed.*
 
 **Notification (D8.1):**
 

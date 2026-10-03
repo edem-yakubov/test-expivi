@@ -101,7 +101,8 @@ Dependency rules. No tool enforces them (Deptrac was rejected in D1.4), so check
   middleware), migrations in `Infrastructure/Persistence/Migrations/`, port bindings in the provider's `$bindings`.
 - **Write handlers:** do the work inside `TransactionManager::run()`, save the aggregate, then
   `EventBus::publish(...$aggregate->releaseEvents())` inside the same transaction (dispatch happens after
-  commit). Read the time from `Clock` and pass it into the domain.
+  commit). Read the time from `Clock` and pass it into the domain. Cache writes happen after `run()` returns,
+  never inside the transaction: like and comment counts live in the Redis cache (`PostCounters`, D15.1).
 - **Identities:** `XxxId::generate()` in the domain (UUID v7). Parse client input with `XxxId::fromString()`.
 - **Errors:** throw a domain exception of the right category (`NotFound`, `AccessDenied`, `Conflict`,
   `InvariantViolation`) with a client-safe message. Its class name becomes the public error code, so name it well.

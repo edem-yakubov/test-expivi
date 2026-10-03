@@ -6,35 +6,36 @@ namespace Modules\Post\Infrastructure\Console;
 
 use Illuminate\Console\Command;
 use Illuminate\Database\DatabaseManager;
+use Illuminate\Support\Collection;
+use Modules\Post\Infrastructure\Cache\CachePostCounters;
+use Modules\Shared\Domain\Model\PostId;
+use stdClass;
 
 /**
- * Safety net for the denormalised counters: recomputes them from the rows they count and fixes any drift (after a
- * manual database edit, for example). Counters are kept exact by the application, so this normally fixes nothing.
- * Reads the Like and Comment modules' tables, read-only.
+ * Recounts every post's likes and comments from their rows and replaces the cached counts (D15.1), e.g. after a
+ * manual database edit. Not needed day to day: a count the cache lacks is recounted when it is next read, and cached
+ * counts expire (posts.counters.ttl).
  */
 final class ReconcileCountersCommand extends Command
 {
     protected $signature = 'posts:reconcile-counters';
 
-    protected $description = 'Recompute post like and comment counters from their rows and fix any drift';
+    protected $description = 'Recount post likes and comments from their rows and refresh the cached counts';
 
-    public function handle(DatabaseManager $database): int
+    public function handle(DatabaseManager $database, CachePostCounters $counters): int
     {
-        $fixed = $database->connection()
-            ->update(<<<'SQL'
-            UPDATE posts
-            SET likes_count = counted.likes, comments_count = counted.comments
-            FROM (
-                SELECT p.id,
-                    (SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id) AS likes,
-                    (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comments
-                FROM posts p
-            ) AS counted
-            WHERE posts.id = counted.id
-              AND (posts.likes_count <> counted.likes OR posts.comments_count <> counted.comments)
-            SQL);
+        $refreshed = 0;
 
-        $this->components->info(sprintf('Fixed %d post counter(s).', $fixed));
+        $database->connection()
+            ->table('posts')
+            ->select('id')
+            ->chunkById(500, function (Collection $posts) use ($counters, &$refreshed): void {
+                $postIds = $posts->map(fn (stdClass $post): PostId => PostId::fromString($post->id));
+                $counters->refresh(array_values($postIds->all()));
+                $refreshed += $posts->count();
+            });
+
+        $this->components->info(sprintf('Refreshed the counts of %d post(s).', $refreshed));
 
         return self::SUCCESS;
     }

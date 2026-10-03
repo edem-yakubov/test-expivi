@@ -13,4 +13,12 @@ return [
         ))),
     ],
 
+    'counters' => [
+        /*
+         * Seconds a cached like or comment count lives before it is recounted from the rows (D15.1). Bounds the
+         * drift a lost cache update can cause.
+         */
+        'ttl' => (int) env('POST_COUNTERS_TTL', 3600),
+    ],
+
 ];

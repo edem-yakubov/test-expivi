@@ -105,7 +105,7 @@ modules/
 ├── Shared/     shared kernel: AggregateRoot, UUID v7 identities, domain error categories, ports
 │               (transactions, after-commit event bus, clock), problem+json rendering, module provider base
 ├── Identity/   users, registration/login (Sanctum tokens), profiles, avatars
-├── Post/       posts and their types, timeline, fuzzy search, polling, bulk delete, counters
+├── Post/       posts and their types, timeline, fuzzy search, polling, bulk delete, cached like/comment counts
 ├── Media/      images: storage, validation limits, queued thumbnails, processing state (Spatie Media Library)
 ├── Like/       race-safe likes
 └── Comment/    comments and the email to the post's author
@@ -136,7 +136,7 @@ How modules work together:
   tables.
 - **Writes** go through aggregates.
 - **List endpoints** use read models that may join other modules' tables read-only (CQRS-lite), so a timeline
-  page costs three queries.
+  page costs three queries (five while its like and comment counts aren't in the Redis cache yet).
 - **Side effects** (emails, thumbnails, file removal) run after the database commit: the event bus defers
   events, and jobs are dispatched `afterCommit`.
 
@@ -150,11 +150,11 @@ Each row links to its ADR with the options considered, the reasoning and the lim
 | **UUID v7 ids generated in the domain** ([0002](docs/adr/0002-uuid-v7-identifiers-generated-in-the-domain.md)) | Opaque, time-ordered: B-tree friendly and "newest first" for keyset paging | 16-byte keys |
 | **RFC 9457 errors; 403 for non-owners** ([0003](docs/adr/0003-api-errors-as-problem-details.md), [0006](docs/adr/0006-post-deletion-and-authorization.md)) | One error shape; ownership is a domain rule mapped to 403 in one place; posts are public, so a 404 would hide nothing | Slightly more verbose than Laravel's default errors |
 | **Sanctum personal access tokens** ([0004](docs/adr/0004-authentication-with-sanctum-tokens.md)) | First-party; works for web and mobile; revocable per device; 30-day expiry; throttled login; unknown email and wrong password look identical | A token lookup per request; no refresh tokens |
-| **Post types as class table inheritance** ([0005](docs/adr/0005-post-types-as-class-table-inheritance.md)) | One `posts` table for paging, search and counters; real foreign keys for likes and comments; each type table holds only its own fields | A join per type row when reading |
+| **Post types as class table inheritance** ([0005](docs/adr/0005-post-types-as-class-table-inheritance.md)) | One `posts` table for paging and search; real foreign keys for likes and comments; each type table holds only its own fields | A join per type row when reading |
 | **Hard delete with cascades; files removed after commit** ([0006](docs/adr/0006-post-deletion-and-authorization.md)) | The database guarantees nothing dangles; storage can't roll back a committed delete | No undo or audit trail |
 | **Contract-tested OpenAPI** ([0007](docs/adr/0007-contract-tested-openapi-documentation.md)) | Every feature-test response is validated against the spec, so the docs can't drift (this caught real bugs) | A hand-written spec; OpenAPI 3.0.3 rather than 3.1 because of the validators |
 | **Media: queued thumbnails, visible status, graceful failure, config-only S3** ([0008](docs/adr/0008-media-uploads-thumbnails-and-storage.md)) | JPEG/PNG/WebP ≤ 5 MB and ≤ 8192 px (XSS, upload size, decompression bombs); `pending` → `ready`/`failed`, with the original shown on failure plus a retry command; `MEDIA_DISK=s3`, verified against RustFS | The original keeps EXIF; orphaned files are possible until the sweeper runs |
-| **Race-safe likes, denormalised counters** ([0009](docs/adr/0009-likes-and-denormalised-counters.md)) | A unique index with `ON CONFLICT DO NOTHING` (20 parallel requests gave one like); counters change atomically with their rows | Two writes per like; hot posts serialise on their row lock |
+| **Race-safe likes; counts in the Redis cache** ([0009](docs/adr/0009-likes-and-denormalised-counters.md), [0014](docs/adr/0014-like-and-comment-counts-in-the-redis-cache.md)) | A unique index with `ON CONFLICT DO NOTHING` (20 parallel requests gave one like); the rows are the truth, Redis caches each post's counts, moved with `INCRBY` after each commit and recounted from the rows when missing | Counts are eventually consistent (off by one at most until they expire, 1 h); Redis is on the read path of post lists |
 | **Keyset paging, `pg_trgm` search, stateless polling** ([0010](docs/adr/0010-timeline-search-and-polling.md)) | Pages cost the same at any depth; typo-tolerant search on one GIN index; an idle poll is one cache read; a 2-second overlap catches out-of-order commits | Search has no relevance ranking or stemming; poll clients de-duplicate by id |
 | **Comments with a queued email** ([0011](docs/adr/0011-comments-and-queued-notifications.md)) | The request never waits for mail (65 ms measured); no email for your own post or for a deleted comment | Emails arrive a moment later; no preferences or digests |
 | **Profile: header + three paginated lists** ([0012](docs/adr/0012-public-profile.md)) | Each list is unbounded, so each is paged on its own; counts come from one query | Up to four requests for a full profile screen |
@@ -162,13 +162,13 @@ Each row links to its ADR with the options considered, the reasoning and the lim
 
 ## Testing
 
-246 tests, run against PostgreSQL (the same engine as production, since search, `uuid` and constraints are
+253 tests, run against PostgreSQL (the same engine as production, since search, `uuid` and constraints are
 PostgreSQL features):
 
 | Level | Count | What it covers | Why at this level |
 |-------|-------|----------------|-------------------|
-| Unit | 96 | Value objects, aggregate rules (only the author deletes, one like per user, status transitions), handlers with in-memory doubles | Fast; documents the business rules without a framework |
-| Integration | 38 | Repositories and mappers, cascades and CHECK constraints, Sanctum tokens, real GD thumbnails on a fake disk, after-commit event and job behaviour, the sweeper, the seeder, the module generator | Adapters are where persistence and infrastructure bugs hide |
+| Unit | 97 | Value objects, aggregate rules (only the author deletes, one like per user, status transitions), handlers with in-memory doubles | Fast; documents the business rules without a framework |
+| Integration | 44 | Repositories and mappers, cascades and CHECK constraints, Sanctum tokens, real GD thumbnails on a fake disk, after-commit event and job behaviour, cached counts (one test against Redis), the sweeper, the seeder, the module generator | Adapters are where persistence and infrastructure bugs hide |
 | Feature | 112 | Every endpoint: 401, 403, 404, 422 and the happy path, response shapes (checked against OpenAPI), queued side effects, query-count guards | The contract clients depend on |
 
 - **Also verified by hand against the running stack:**

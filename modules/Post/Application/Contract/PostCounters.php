@@ -7,8 +7,9 @@ namespace Modules\Post\Application\Contract;
 use Modules\Shared\Domain\Model\PostId;
 
 /**
- * The Post module's denormalised counters. Changes are atomic and meant to run in the same transaction as the row
- * they count (a like, a comment), so a counter always equals the number of rows.
+ * Like and comment counts per post (D15.1). They live in the cache (Redis), not in the posts table: the likes and
+ * comments rows are the truth, and a count the cache doesn't hold is recounted from them. Change a count only after
+ * the like or comment has been committed, so a rolled-back change is never counted.
  */
 interface PostCounters
 {
@@ -33,4 +34,12 @@ interface PostCounters
      * @return int the new count
      */
     public function decrementComments(PostId $postId): int;
+
+    /**
+     * The counts of several posts at once, for list pages.
+     *
+     * @param  list<PostId>  $postIds
+     * @return array<string, array{likes: int, comments: int}> keyed by post id
+     */
+    public function countsOf(array $postIds): array;
 }

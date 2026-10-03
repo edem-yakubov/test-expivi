@@ -18,9 +18,9 @@ use Modules\Post\Domain\Event\PostPublished;
 use Modules\Post\Domain\Model\AllowedVideoHosts;
 use Modules\Post\Domain\Repository\PostRepository;
 use Modules\Post\Infrastructure\Cache\CacheLatestPostTracker;
+use Modules\Post\Infrastructure\Cache\CachePostCounters;
 use Modules\Post\Infrastructure\Console\ReconcileCountersCommand;
 use Modules\Post\Infrastructure\Listener\RecordLatestPublishedPost;
-use Modules\Post\Infrastructure\Persistence\DatabasePostCounters;
 use Modules\Post\Infrastructure\Persistence\DatabasePostDirectory;
 use Modules\Post\Infrastructure\Persistence\DatabasePostReadModel;
 use Modules\Post\Infrastructure\Persistence\EloquentPostRepository;
@@ -35,7 +35,7 @@ final class PostServiceProvider extends ModuleServiceProvider
         PostRepository::class => EloquentPostRepository::class,
         PostReadModel::class => DatabasePostReadModel::class,
         PostDirectory::class => DatabasePostDirectory::class,
-        PostCounters::class => DatabasePostCounters::class,
+        PostCounters::class => CachePostCounters::class,
         LatestPostTracker::class => CacheLatestPostTracker::class,
     ];
 

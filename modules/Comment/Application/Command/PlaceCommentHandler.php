@@ -29,8 +29,8 @@ final readonly class PlaceCommentHandler
     ) {}
 
     /**
-     * Saves the comment and bumps the post's comment count in one transaction. CommentPlaced is dispatched after the
-     * commit; the email to the post's author is sent from a queued listener, never during this request.
+     * Saves the comment; once it is committed, the post's cached comment count moves (D15.1) and CommentPlaced is
+     * dispatched. The email to the post's author is sent from a queued listener, never during this request.
      *
      * @throws PostNotFound
      */
@@ -38,16 +38,19 @@ final readonly class PlaceCommentHandler
     {
         $text = CommentText::fromString($command->text);
 
-        return $this->transactions->run(function () use ($postId, $author, $text): CommentId {
+        $commentId = $this->transactions->run(function () use ($postId, $author, $text): CommentId {
             $postAuthor = $this->posts->authorOf($postId) ?? throw PostNotFound::create();
 
             $comment = Comment::place(CommentId::generate(), $postId, $author, $postAuthor, $text, $this->clock->now());
 
             $this->comments->save($comment);
-            $this->counters->incrementComments($postId);
             $this->events->publish(...$comment->releaseEvents());
 
             return $comment->id;
         });
+
+        $this->counters->incrementComments($postId);
+
+        return $commentId;
     }
 }

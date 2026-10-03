@@ -1,8 +1,11 @@
 # 0009 — Likes and denormalised counters
 
-- **Status:** Accepted
+- **Status:** Accepted; the counters (D7.2) are superseded by [0014](0014-like-and-comment-counts-in-the-redis-cache.md)
 - **Date:** 2026-09-30
 - **Decision IDs:** D7.1, D7.2 (see [plan](../PLAN.md#9-decision-log))
+
+> The like rules below (unique index, idempotent endpoints) still hold. The `likes_count` column is gone: since
+> ADR-0014 the counts live in the Redis cache, changed after each commit and recounted from the rows when missing.
 
 ## Context
 

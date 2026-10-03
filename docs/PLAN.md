@@ -25,6 +25,7 @@
 | 12 | Module generator `make:module` (after the plan, prompt #14) | ✅ |
 | 13 | Makefile: QA gates for the project or one module (prompt #15) | ✅ |
 | 14 | Layout rules: one chained call per line, 120-character lines (prompt #16) | ✅ |
+| 15 | Like and comment counts in the Redis cache instead of `posts` columns (prompt #17) | ✅ |
 
 ---
 
@@ -133,7 +134,7 @@ Read:  HTTP → Controller → Query handler → Read-model port → optimised S
 |-------|-------------|-------|
 | `users` | `id uuid PK`, `name`, `username` unique, `email` unique, `password`, `bio` null, timestamps | avatar via Media |
 | `personal_access_tokens` | `id uuid PK`, `tokenable` **uuidMorphs**, … | Sanctum, customised for UUIDs |
-| `posts` | `id uuid PK`, `author_id FK users`, `type` (`text`/`picture`/`video`, CHECK), `text` null, `likes_count`, `comments_count`, timestamps | base table of class-table inheritance; GIN trigram index on `text`; index `(author_id, id DESC)` |
+| `posts` | `id uuid PK`, `author_id FK users`, `type` (`text`/`picture`/`video`, CHECK), `text` null, `likes_count`, `comments_count` (dropped in Step 15: the counts live in the Redis cache), timestamps | base table of class-table inheritance; GIN trigram index on `text`; index `(author_id, id DESC)` |
 | `post_pictures` | `post_id uuid PK/FK posts ON DELETE CASCADE`, `media_id`, `alt_text` null | picture-only fields |
 | `post_videos` | `post_id uuid PK/FK posts ON DELETE CASCADE`, `url`, `provider` null | video-only fields |
 | `media` | Spatie schema with `id uuid PK`, `model` **uuidMorphs**, + `processing_status`, `processing_error` | custom Media model |
@@ -361,6 +362,16 @@ Spatie internals (image resizing itself).
 - [x] `make lint` / `composer lint` (and so CI) check the rules; `make pint` / `composer format` apply them. The
   `make:module` stubs follow them, so generated modules pass as generated
 
+### Step 15 — Counts in the Redis cache ✅ (prompt #17)
+
+- [x] `posts.likes_count` / `comments_count` dropped; the likes and comments rows are the truth and Redis caches each
+  post's counts (`posts:{id}:likes`, `posts:{id}:comments`, 1-hour TTL) (**D15.1**)
+- [x] `PostCounters` changes a count after the like or comment is committed, with `INCRBY`/`DECRBY`; a count the
+  cache lacks is recounted from the rows. List pages read all counts with one `MGET`, recounting misses with one
+  grouped query per table
+- [x] `posts:reconcile-counters` recounts every post and refreshes the cache; ADR-0014 (amends 0009 and 0011)
+- Done: 253 tests (97 unit, 44 integration, 112 feature); verified on the running stack against Redis
+
 ## 9. Decision log
 
 Status: **Fixed** (given by the user) · **Proposed** (awaiting decision) · **Accepted** · **Rejected**.
@@ -414,7 +425,7 @@ Accepted architectural decisions get an ADR in [`docs/adr/`](adr/).
 | D6.2 | Fuzzy search | PostgreSQL `pg_trgm` (GIN, `ILIKE` + `word_similarity`) behind a `PostSearch` port · Scout + Meilisearch · MySQL FULLTEXT | `pg_trgm`: no extra infrastructure, index-backed, typo-tolerant; results in recency order to keep cursor paging; Meilisearch is one adapter away | **Accepted** (prompt #9) |
 | D6.3 | Polling | stateless `?after=<newest id the client has>` + cached "latest post id" fast path · server-side "last seen" per user · ETag/304 | stateless cursor + cache fast path (no DB hit when nothing is new); document the commit-order race and its mitigation | **Accepted** (prompt #9) |
 | D7.1 | Like semantics | `PUT`/`DELETE /posts/{id}/like` idempotent · `POST` toggle | idempotent PUT/DELETE; unique constraint + `ON CONFLICT DO NOTHING` | **Accepted** (prompt #9) |
-| D7.2 | Like/comment counts | denormalised counters updated atomically in the same transaction · `COUNT` subqueries per page | counters, changed only when a row was actually inserted/deleted; reconcile command | **Accepted** (prompt #9) |
+| D7.2 | Like/comment counts | denormalised counters updated atomically in the same transaction · `COUNT` subqueries per page | counters, changed only when a row was actually inserted/deleted; reconcile command | **Accepted** (prompt #9); **superseded by D15.1** (prompt #17): the counts moved to the Redis cache |
 | D8.1 | Comment notification | domain event → queued mail notification after commit; skip self-comments | as stated | **Accepted** (prompt #10) |
 | D8.2 | Comment rules | 1–500 chars; list oldest → newest, cursor-paginated | as stated, plus author-only delete and a `comments_count` counter like likes | **Accepted** (prompt #10) |
 | D9.1 | Profile shape | header + separate paginated lists · one aggregated response | separate lists: each is unbounded and needs its own pagination | **Accepted** (prompt #10) |
@@ -434,6 +445,12 @@ Accepted architectural decisions get an ADR in [`docs/adr/`](adr/).
 |----|----------|---------|----------------|--------|
 | D14.1 | Enforcing "each chained call on its own line" and a line limit (Pint's rules can't, PHPStan has no layout rules) | ECS with Symplify's fixers next to Pint (new dev package, auto-fixes) · custom PHPStan rules (check only, fixes by hand) | ECS, limited to these rules so it doesn't overlap Pint | **Accepted** (prompt #16): `symplify/easy-coding-standard` approved |
 | D14.2 | Maximum line length | 120 · 100 · 80 | 120: PSR-12's soft limit, where the docblocks already wrap | **Accepted** (prompt #16) |
+
+### Step 15 — counts in the Redis cache (after the plan)
+
+| ID | Decision | Options | Recommendation | Status |
+|----|----------|---------|----------------|--------|
+| D15.1 | Where like and comment counts live (replaces D7.2's `posts.likes_count` / `comments_count` columns) | rows + Redis cache (INCR/DECR after commit, recount on a miss, TTL) · Redis only · invalidate on write and recount on read | rows + Redis cache: flushing Redis loses nothing, and a popular post isn't recounted after every like | **Accepted** (prompt #17) |
 
 ## 10. Out of scope (candidates for "with more time")
 

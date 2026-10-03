@@ -27,22 +27,23 @@ final readonly class LikePostHandler
     ) {}
 
     /**
-     * Idempotent: liking an already liked post changes nothing. The counter moves only when a like row was actually
-     * added, in the same transaction, so the count always equals the number of rows.
+     * Idempotent: liking an already liked post changes nothing. The cached count moves only when a like row was
+     * actually added, and only once it is committed (D15.1).
      *
      * @throws PostNotFound
      */
     public function handle(PostId $postId, UserId $actor): LikeStateView
     {
-        return $this->transactions->run(function () use ($postId, $actor): LikeStateView {
+        $added = $this->transactions->run(function () use ($postId, $actor): bool {
             if ($this->posts->authorOf($postId) === null) {
                 throw PostNotFound::create();
             }
 
-            $added = $this->likes->add(new Like(LikeId::generate(), $postId, $actor, $this->clock->now()));
-            $count = $added ? $this->counters->incrementLikes($postId) : $this->counters->likes($postId);
-
-            return new LikeStateView($postId->value, true, $count);
+            return $this->likes->add(new Like(LikeId::generate(), $postId, $actor, $this->clock->now()));
         });
+
+        $count = $added ? $this->counters->incrementLikes($postId) : $this->counters->likes($postId);
+
+        return new LikeStateView($postId->value, true, $count);
     }
 }
