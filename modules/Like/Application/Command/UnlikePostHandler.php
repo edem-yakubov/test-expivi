@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Like\Application\Command;
 
-use Modules\Like\Application\Data\LikeStateView;
+use Modules\Like\Application\View\LikeStateView;
 use Modules\Like\Domain\Event\PostUnliked;
 use Modules\Like\Domain\Repository\LikeRepository;
 use Modules\Post\Application\Contract\PostCounters;

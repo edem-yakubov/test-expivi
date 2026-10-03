@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Identity\Application\Data;
+namespace Modules\Identity\Application\View;
 
 use DateTimeImmutable;
 use Modules\Identity\Domain\Model\User;
@@ -10,30 +10,29 @@ use Modules\Media\Application\Contract\ImageView;
 use Spatie\LaravelData\Data;
 
 /**
- * Public profile header, visible to every signed-in user: who they are and how much they posted, liked and
- * commented. No private fields. The lists themselves are separate, paginated endpoints.
+ * The authenticated user's own account, including private fields such as the email address.
  */
-final class UserProfileView extends Data
+final class CurrentUserView extends Data
 {
     public function __construct(
         public string $id,
         public string $name,
         public string $username,
+        public string $email,
         public ?string $bio,
         public ?ImageView $avatar,
-        public ProfileCounts $counts,
         public DateTimeImmutable $createdAt,
     ) {}
 
-    public static function fromUser(User $user, ?ImageView $avatar, ProfileCounts $counts): self
+    public static function fromUser(User $user, ?ImageView $avatar): self
     {
         return new self(
             $user->id->value,
             $user->name->value,
             $user->username->value,
+            $user->email->value,
             $user->bio?->value,
             $avatar,
-            $counts,
             $user->registeredAt,
         );
     }

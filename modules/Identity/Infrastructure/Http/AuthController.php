@@ -12,7 +12,7 @@ use Modules\Identity\Application\Command\LogInHandler;
 use Modules\Identity\Application\Command\LogOutHandler;
 use Modules\Identity\Application\Command\RegisterUser;
 use Modules\Identity\Application\Command\RegisterUserHandler;
-use Modules\Identity\Application\Data\AccessTokenView;
+use Modules\Identity\Application\View\AccessTokenView;
 use Modules\Identity\Infrastructure\Auth\PersonalAccessToken;
 use Modules\Identity\Infrastructure\Persistence\UserModel;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;

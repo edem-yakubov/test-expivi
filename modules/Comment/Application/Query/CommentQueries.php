@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace Modules\Comment\Application\Query;
 
-use Modules\Comment\Application\Data\CommentPage;
-use Modules\Comment\Application\Data\CommentView;
+use Modules\Comment\Application\Port\CommentReadModel;
+use Modules\Comment\Application\View\CommentPage;
+use Modules\Comment\Application\View\CommentView;
 use Modules\Comment\Domain\Exception\CommentNotFound;
 use Modules\Comment\Domain\Model\CommentId;
 use Modules\Identity\Application\Contract\UserDirectory;
 use Modules\Post\Application\Contract\PostDirectory;
-use Modules\Shared\Application\Data\PageRequest;
+use Modules\Shared\Application\Query\PageRequest;
 use Modules\Shared\Domain\Exception\PostNotFound;
 use Modules\Shared\Domain\Exception\UserNotFound;
 use Modules\Shared\Domain\Model\PostId;

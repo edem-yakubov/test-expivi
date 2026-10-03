@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Modules\Identity\Infrastructure\Persistence;
 
 use Illuminate\Database\DatabaseManager;
-use Modules\Identity\Application\Data\ProfileCounts;
 use Modules\Identity\Application\Port\UserStatistics;
+use Modules\Identity\Application\View\ProfileCounts;
 use Modules\Shared\Domain\Model\UserId;
 use stdClass;
 

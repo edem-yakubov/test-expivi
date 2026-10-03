@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Post\Application\Data;
+namespace Modules\Post\Application\View;
 
-use Modules\Shared\Application\Data\PageMeta;
+use Modules\Shared\Application\View\PageMeta;
 use Spatie\LaravelData\Data;
 
 /**

@@ -66,7 +66,8 @@ Business code lives in modules under `modules/`, namespace `Modules\<Module>\…
   record domain events.
 - **`Application/`**: use cases (command/query handlers), Laravel Data DTOs (validated input and output views,
   D2.3), and ports (interfaces) for everything outside the module. Depends only on its Domain, the Shared kernel
-  and `spatie/laravel-data`.
+  and `spatie/laravel-data`. Folders name the role: `Command/` and `Query/` hold each input next to its handler,
+  `View/` the output views, `Port/` what the module needs from outside, `Contract/` what it offers other modules.
 - **`Infrastructure/`**: adapters, i.e. HTTP controllers and `Http/routes.php` (D2.2), Eloquent models, mappers and
   repository implementations, `Persistence/Migrations/` (D2.5), queue jobs, mail, storage, search, and the
   module's `Provider/` that binds ports to adapters. Eloquent models are persistence models only; repositories map

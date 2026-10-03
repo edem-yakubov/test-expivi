@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Identity\Application\Query;
 
-use Modules\Identity\Application\Data\CurrentUserView;
-use Modules\Identity\Application\Data\UserProfileView;
 use Modules\Identity\Application\Port\UserStatistics;
+use Modules\Identity\Application\View\CurrentUserView;
+use Modules\Identity\Application\View\UserProfileView;
 use Modules\Identity\Domain\Model\User;
 use Modules\Media\Application\Contract\ImageLibrary;
 use Modules\Media\Application\Contract\ImageView;

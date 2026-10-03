@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Like\Application\Command;
 
-use Modules\Like\Application\Data\LikeStateView;
+use Modules\Like\Application\View\LikeStateView;
 use Modules\Like\Domain\Event\PostLiked;
 use Modules\Like\Domain\Model\Like;
 use Modules\Like\Domain\Model\LikeId;

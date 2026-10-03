@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace Modules\Post\Application\Query;
 
-use Modules\Post\Application\Data\PollMeta;
-use Modules\Post\Application\Data\PollResult;
 use Modules\Post\Application\Port\LatestPostTracker;
+use Modules\Post\Application\Port\PostReadModel;
+use Modules\Post\Application\View\PollMeta;
+use Modules\Post\Application\View\PollResult;
 use Modules\Shared\Domain\Model\PostId;
 use Modules\Shared\Domain\Model\UserId;
 

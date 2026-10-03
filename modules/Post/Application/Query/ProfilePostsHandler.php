@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace Modules\Post\Application\Query;
 
 use Modules\Identity\Application\Contract\UserDirectory;
-use Modules\Post\Application\Data\PostPage;
-use Modules\Shared\Application\Data\PageRequest;
+use Modules\Post\Application\Port\PostReadModel;
+use Modules\Post\Application\View\PostPage;
+use Modules\Shared\Application\Query\PageRequest;
 use Modules\Shared\Domain\Exception\UserNotFound;
 use Modules\Shared\Domain\Model\UserId;
 

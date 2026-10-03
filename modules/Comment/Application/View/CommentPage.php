@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Comment\Application\Data;
+namespace Modules\Comment\Application\View;
 
-use Modules\Shared\Application\Data\PageMeta;
+use Modules\Shared\Application\View\PageMeta;
 use Spatie\LaravelData\Data;
 
 final class CommentPage extends Data

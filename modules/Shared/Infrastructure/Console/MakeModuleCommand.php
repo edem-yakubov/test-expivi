@@ -31,7 +31,7 @@ final class MakeModuleCommand extends Command
         'Domain/Exception',
         'Application/Command',
         'Application/Query',
-        'Application/Data',
+        'Application/View',
         'Infrastructure/Http',
         'Infrastructure/Persistence/Migrations',
         'Tests/Unit',

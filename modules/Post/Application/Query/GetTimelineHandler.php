@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Post\Application\Query;
 
-use Modules\Post\Application\Data\PostPage;
+use Modules\Post\Application\Port\PostReadModel;
+use Modules\Post\Application\View\PostPage;
 use Modules\Shared\Domain\Model\UserId;
 
 final readonly class GetTimelineHandler

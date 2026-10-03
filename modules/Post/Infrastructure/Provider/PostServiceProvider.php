@@ -17,7 +17,7 @@ use Modules\Like\Domain\Event\PostUnliked;
 use Modules\Post\Application\Contract\PostCounters;
 use Modules\Post\Application\Contract\PostDirectory;
 use Modules\Post\Application\Port\LatestPostTracker;
-use Modules\Post\Application\Query\PostReadModel;
+use Modules\Post\Application\Port\PostReadModel;
 use Modules\Post\Domain\Event\PostDeleted;
 use Modules\Post\Domain\Event\PostPublished;
 use Modules\Post\Domain\Model\AllowedVideoHosts;

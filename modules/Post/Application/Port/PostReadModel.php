@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Post\Application\Query;
+namespace Modules\Post\Application\Port;
 
-use Modules\Post\Application\Data\PostPage;
-use Modules\Post\Application\Data\PostView;
+use Modules\Post\Application\View\PostPage;
+use Modules\Post\Application\View\PostView;
 use Modules\Shared\Domain\Model\PostId;
 use Modules\Shared\Domain\Model\UserId;
 

@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Post\Application\Query;
 
-use Modules\Post\Application\Data\PostView;
+use Modules\Post\Application\Port\PostReadModel;
+use Modules\Post\Application\View\PostView;
 use Modules\Shared\Domain\Exception\PostNotFound;
 use Modules\Shared\Domain\Model\PostId;
 use Modules\Shared\Domain\Model\UserId;

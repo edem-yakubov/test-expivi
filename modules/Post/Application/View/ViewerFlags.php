@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Post\Application\Data;
+namespace Modules\Post\Application\View;
 
 use Spatie\LaravelData\Data;
 

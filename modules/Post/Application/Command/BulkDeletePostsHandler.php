@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Modules\Post\Application\Command;
 
 use Modules\Media\Application\Contract\ImageLibrary;
-use Modules\Post\Application\Data\BulkDeleteResult;
+use Modules\Post\Application\View\BulkDeleteResult;
 use Modules\Post\Domain\Model\PictureContent;
 use Modules\Post\Domain\Model\Post;
 use Modules\Post\Domain\Repository\PostRepository;

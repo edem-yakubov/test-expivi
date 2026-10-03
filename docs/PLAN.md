@@ -74,9 +74,9 @@ modules/Post/                     # namespace Modules\Post
 │   └── Exception/                # PostNotFound, NotPostAuthor…
 ├── Application/
 │   ├── Command/                  # write use cases: CreatePost + CreatePostHandler…
-│   ├── Query/                    # read use cases + read-model ports (TimelineQuery, PostSearch…)
-│   ├── Data/                     # Laravel Data DTOs: validated input + output views (D2.3)
-│   └── Port/                     # outbound ports to other modules / services
+│   ├── Query/                    # read use cases: query input + handler (Timeline, GetTimelineHandler…)
+│   ├── View/                     # output views (Laravel Data); inputs sit next to their handlers (D2.3)
+│   └── Port/                     # every interface with an adapter in Infrastructure, read models included
 ├── Infrastructure/
 │   ├── Http/                     # driving adapters: controllers, routes.php
 │   ├── Persistence/              # Eloquent models, repository adapters, mappers, Migrations/, factories

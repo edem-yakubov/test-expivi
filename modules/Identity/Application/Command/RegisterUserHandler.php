@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Modules\Identity\Application\Command;
 
-use Modules\Identity\Application\Data\AccessTokenView;
-use Modules\Identity\Application\Data\CurrentUserView;
 use Modules\Identity\Application\Port\AccessTokens;
 use Modules\Identity\Application\Port\PasswordHasher;
+use Modules\Identity\Application\View\AccessTokenView;
+use Modules\Identity\Application\View\CurrentUserView;
 use Modules\Identity\Domain\Exception\EmailAlreadyTaken;
 use Modules\Identity\Domain\Exception\UsernameAlreadyTaken;
 use Modules\Identity\Domain\Model\Bio;

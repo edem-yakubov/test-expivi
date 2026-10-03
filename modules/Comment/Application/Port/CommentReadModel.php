@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Comment\Application\Query;
+namespace Modules\Comment\Application\Port;
 
-use Modules\Comment\Application\Data\CommentPage;
-use Modules\Comment\Application\Data\CommentView;
+use Modules\Comment\Application\View\CommentPage;
+use Modules\Comment\Application\View\CommentView;
 use Modules\Comment\Domain\Model\CommentId;
 use Modules\Shared\Domain\Model\PostId;
 use Modules\Shared\Domain\Model\UserId;

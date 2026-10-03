@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Post\Application\Data;
+namespace Modules\Post\Application\View;
 
 use DateTimeImmutable;
 use Modules\Identity\Application\Contract\AuthorView;
