@@ -17,7 +17,6 @@ use Modules\Identity\Domain\Model\User;
 use Modules\Identity\Domain\Model\Username;
 use Modules\Identity\Domain\Repository\UserRepository;
 use Modules\Shared\Application\Port\Clock;
-use Modules\Shared\Application\Port\EventBus;
 use Modules\Shared\Application\Port\TransactionManager;
 use Modules\Shared\Domain\Model\UserId;
 
@@ -30,7 +29,6 @@ final readonly class RegisterUserHandler
         private PasswordHasher $passwords,
         private AccessTokens $tokens,
         private TransactionManager $transactions,
-        private EventBus $events,
         private Clock $clock,
     ) {}
 
@@ -68,7 +66,6 @@ final readonly class RegisterUserHandler
             $user = User::register(UserId::generate(), $name, $username, $email, $password, $bio, $this->clock->now());
 
             $this->users->save($user);
-            $this->events->publish(...$user->releaseEvents());
 
             // A new account has no avatar yet
             return AccessTokenView::for(

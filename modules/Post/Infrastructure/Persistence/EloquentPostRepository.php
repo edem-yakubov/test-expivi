@@ -14,19 +14,18 @@ final readonly class EloquentPostRepository implements PostRepository
 {
     public function save(Post $post): void
     {
-        $model = PostModel::query()
-            ->find($post->id->value) ?? new PostModel;
-        $model->fill(PostMapper::toPostAttributes($post))
-            ->save();
+        // A post never changes after it is published, so saving one is always an insert: no lookups first
+        PostModel::query()
+            ->create(PostMapper::toPostAttributes($post));
 
         if ($post->content instanceof VideoContent) {
             PostVideoModel::query()
-                ->updateOrCreate(['post_id' => $post->id->value], PostMapper::toVideoAttributes($post->content));
+                ->create(['post_id' => $post->id->value, ...PostMapper::toVideoAttributes($post->content)]);
         }
 
         if ($post->content instanceof PictureContent) {
             PostPictureModel::query()
-                ->updateOrCreate(['post_id' => $post->id->value], PostMapper::toPictureAttributes($post->content));
+                ->create(['post_id' => $post->id->value, ...PostMapper::toPictureAttributes($post->content)]);
         }
     }
 

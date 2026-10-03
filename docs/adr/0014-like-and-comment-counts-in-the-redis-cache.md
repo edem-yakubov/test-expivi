@@ -28,15 +28,20 @@ Option 3:
   restores and backfills them.
 - Redis holds `posts:{id}:likes` and `posts:{id}:comments` through the Laravel cache store, so tests run on the array
   store (and one test on the real Redis store). Keys expire after `posts.counters.ttl` (1 hour by default).
-- **Changes** go through the Post module's `PostCounters` contract as before, but only after the like or comment is
-  committed, never inside its transaction, so a rolled-back change is never counted. A change is an atomic
+- **Changes** are made by the Post module itself. The Like and Comment modules publish `PostLiked`, `PostUnliked`,
+  `CommentPlaced` and `CommentDeleted`; the Post module's `KeepPostCounters` listener moves the count when the event
+  is dispatched, which is only after the like or comment is committed, so a rolled-back change is never counted.
+  `PostCounters`, the contract other modules see, is read-only. A deleted post's counts are dropped on `PostDeleted`.
+  A failing listener is reported and never fails the committed request; the lost change is bounded by the expiry.
+  A change is an atomic
   `INCRBY`/`DECRBY` of the cached count. If the cache didn't hold the count, the increment comes back as the change
   itself (1 or −1); the count is then recounted from the rows instead, which also gives the key its expiry.
 - **Reads:** a list page (timeline, profile lists, poll) reads all its counts with one `MGET`; missing counts are
-  recounted with one grouped `COUNT` per table and cached. A timeline page costs three queries with cached counts
-  and five without, whatever its size.
-- The like endpoints still answer with the new count: the handler increments after the commit and returns what
-  Redis gives back.
+  recounted with one grouped `COUNT` per table and cached. The Like and Comment modules count their own rows
+  behind the Post module's `LikeCounts` and `CommentCounts` contracts, so the cache adapter reads no foreign table.
+  A timeline page costs three queries with cached counts and five without, whatever its size.
+- The like endpoints still answer with the new count: the listener has run by the time the transaction returns, and
+  the handler reads the count.
 - `posts:reconcile-counters` now recounts every post from its rows and replaces the cached counts, e.g. after a
   manual database edit. Day to day nothing needs it: missing counts are recounted on read, and every count expires.
 - Verified against the running stack: a seeded post's cached count matched its rows; a like moved it from 2 to 3

@@ -9,6 +9,9 @@ use Modules\Shared\Domain\Model\PostId;
 
 interface PostRepository
 {
+    /**
+     * Stores a newly published post. Posts are immutable, so a post is saved once.
+     */
     public function save(Post $post): void;
 
     public function byId(PostId $id): ?Post;

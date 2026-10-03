@@ -15,29 +15,9 @@ final class FakePostCounters implements PostCounters
     /** @var array<string, int> */
     public array $comments = [];
 
-    public function incrementLikes(PostId $postId): int
-    {
-        return $this->likes[$postId->value] = ($this->likes[$postId->value] ?? 0) + 1;
-    }
-
-    public function decrementLikes(PostId $postId): int
-    {
-        return $this->likes[$postId->value] = ($this->likes[$postId->value] ?? 0) - 1;
-    }
-
     public function likes(PostId $postId): int
     {
         return $this->likes[$postId->value] ?? 0;
-    }
-
-    public function incrementComments(PostId $postId): int
-    {
-        return $this->comments[$postId->value] = ($this->comments[$postId->value] ?? 0) + 1;
-    }
-
-    public function decrementComments(PostId $postId): int
-    {
-        return $this->comments[$postId->value] = ($this->comments[$postId->value] ?? 0) - 1;
     }
 
     public function countsOf(array $postIds): array

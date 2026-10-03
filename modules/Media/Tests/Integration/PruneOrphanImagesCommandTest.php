@@ -15,6 +15,7 @@ use Modules\Identity\Infrastructure\Persistence\UserModel;
 use Modules\Media\Application\Contract\ImageLibrary;
 use Modules\Media\Application\Contract\ImageOwner;
 use Modules\Media\Application\Contract\ImagePurpose;
+use Modules\Media\Application\Contract\ImageUpload;
 use Modules\Media\Infrastructure\Persistence\ImageModel;
 use Modules\Shared\Domain\Model\UserId;
 use Tests\TestCase;
@@ -89,12 +90,24 @@ final class PruneOrphanImagesCommandTest extends TestCase
     {
         $image = $this->app->make(ImageLibrary::class)
             ->store(
-                UploadedFile::fake()
-                    ->image('orphan.jpg'),
+                $this->upload('orphan.jpg'),
                 ImageOwner::user(UserId::generate()),
                 ImagePurpose::PostPicture,
             );
 
         return $image->id->value;
+    }
+
+    /**
+     * The fake's temporary file disappears with the fake, so the upload gets a copy that outlives it.
+     */
+    private function upload(string $name, int $width = 10, int $height = 10): ImageUpload
+    {
+        $file = UploadedFile::fake()
+            ->image($name, $width, $height);
+        $path = (string) tempnam(sys_get_temp_dir(), 'upload');
+        copy($file->getRealPath(), $path);
+
+        return new ImageUpload($path, $file->guessExtension() ?? 'img');
     }
 }

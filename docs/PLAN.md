@@ -60,7 +60,7 @@ every significant choice must be explainable in the review call.
 | **Identity** | Users, registration, login/logout (tokens), current user, public profile header, avatar | Media (upload port) |
 | **Post** | Posts and their three types, create/show/delete, bulk delete, timeline, fuzzy search, polling, posts-by-author | Media (upload port) |
 | **Media** | Image storage, file validation constraints, thumbnail generation, processing state (pending/ready/failed), disk configuration. Wraps Spatie Media Library behind an application port | — |
-| **Like** | Like/unlike, one-like-per-user guarantee | Post (`PostDirectory`, `PostCounters` contracts) |
+| **Like** | Like/unlike, one-like-per-user guarantee | Post (`PostDirectory`, `PostCounters` contracts); publishes `PostLiked` / `PostUnliked`, which Post counts |
 | **Comment** | Comments, comments-by-user, notifying the post owner by queued email | Post (contracts), Identity (`UserDirectory`), Media (avatars) |
 
 ### 3.2 Layout of one module
@@ -386,7 +386,7 @@ Accepted architectural decisions get an ADR in [`docs/adr/`](adr/).
 | D1.2 | Sail services | pgsql, redis, mailpit, minio, + `queue` worker container | all: Redis for queue/cache, Mailpit to show the comment email, MinIO to prove the S3 switch is config-only | **Accepted**: all four. MinIO was replaced by **RustFS 1.0.0**: the `minio/minio` image is gone from Docker Hub and Sail 1.68 ships RustFS as its S3-compatible service |
 | D1.3 | Frontend scaffolding | keep · remove Vite/Tailwind/npm | remove: API-only project, less noise | **Accepted**: remove |
 | D1.4 | QA tooling | Pint + Larastan (level) + Deptrac + GitHub Actions | all of them, Larastan level 8 | **Accepted**: Pint, Larastan level 8, GitHub Actions. **Deptrac rejected**: layer rules are enforced by review |
-| D1.5 | Git workflow | commits on `main` · branch per step + PR + merge commit | branch per step, PR, **merge commit (no squash)**, Conventional Commits | **Accepted (user's variant)**: commit and push straight to `main`, no PRs (prompt #3); Conventional Commits, never squash |
+| D1.5 | Git workflow | commits on `main` · branch per step + PR + merge commit | branch per step, PR, **merge commit (no squash)**, Conventional Commits | **Accepted (user's variant)**: commit and push straight to `main`, no PRs (prompt #3); Conventional Commits, never squash. Since prompt #18 nothing is committed or pushed until the user approves |
 
 ### Step 2 — architecture skeleton
 

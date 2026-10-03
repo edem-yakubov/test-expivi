@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Like\Domain\Repository;
 
-use Modules\Like\Domain\Exception\PostNotFound;
 use Modules\Like\Domain\Model\Like;
+use Modules\Shared\Domain\Exception\PostNotFound;
 use Modules\Shared\Domain\Model\PostId;
 use Modules\Shared\Domain\Model\UserId;
 

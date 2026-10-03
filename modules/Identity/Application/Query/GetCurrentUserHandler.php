@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Modules\Identity\Application\Query;
 
 use Modules\Identity\Application\Data\CurrentUserView;
-use Modules\Identity\Domain\Exception\UserNotFound;
 use Modules\Identity\Domain\Repository\UserRepository;
+use Modules\Shared\Domain\Exception\UserNotFound;
 use Modules\Shared\Domain\Model\UserId;
 
 final readonly class GetCurrentUserHandler

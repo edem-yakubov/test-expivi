@@ -6,12 +6,12 @@ namespace Modules\Post\Application\Command;
 
 use Modules\Media\Application\Contract\ImageLibrary;
 use Modules\Post\Domain\Exception\NotPostAuthor;
-use Modules\Post\Domain\Exception\PostNotFound;
 use Modules\Post\Domain\Model\PictureContent;
 use Modules\Post\Domain\Repository\PostRepository;
 use Modules\Shared\Application\Port\Clock;
 use Modules\Shared\Application\Port\EventBus;
 use Modules\Shared\Application\Port\TransactionManager;
+use Modules\Shared\Domain\Exception\PostNotFound;
 use Modules\Shared\Domain\Model\PostId;
 use Modules\Shared\Domain\Model\UserId;
 

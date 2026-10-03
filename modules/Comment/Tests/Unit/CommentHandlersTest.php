@@ -9,16 +9,16 @@ use Modules\Comment\Application\Command\DeleteCommentHandler;
 use Modules\Comment\Application\Command\NotifyPostAuthorHandler;
 use Modules\Comment\Application\Command\PlaceComment;
 use Modules\Comment\Application\Command\PlaceCommentHandler;
+use Modules\Comment\Domain\Event\CommentDeleted;
 use Modules\Comment\Domain\Event\CommentPlaced;
 use Modules\Comment\Domain\Exception\CommentNotFound;
 use Modules\Comment\Domain\Exception\NotCommentAuthor;
-use Modules\Comment\Domain\Exception\PostNotFound;
 use Modules\Comment\Domain\Model\CommentId;
 use Modules\Comment\Tests\Doubles\InMemoryCommentRepository;
 use Modules\Comment\Tests\Doubles\SpyPostAuthorNotifier;
 use Modules\Identity\Tests\Doubles\FakeUserDirectory;
-use Modules\Post\Tests\Doubles\FakePostCounters;
 use Modules\Post\Tests\Doubles\FakePostDirectory;
+use Modules\Shared\Domain\Exception\PostNotFound;
 use Modules\Shared\Domain\Model\PostId;
 use Modules\Shared\Domain\Model\UserId;
 use Modules\Shared\Tests\Doubles\FrozenClock;
@@ -29,8 +29,6 @@ use PHPUnit\Framework\TestCase;
 final class CommentHandlersTest extends TestCase
 {
     private InMemoryCommentRepository $comments;
-
-    private FakePostCounters $counters;
 
     private SpyEventBus $events;
 
@@ -47,7 +45,6 @@ final class CommentHandlersTest extends TestCase
     protected function setUp(): void
     {
         $this->comments = new InMemoryCommentRepository;
-        $this->counters = new FakePostCounters;
         $this->events = new SpyEventBus;
         $this->users = new FakeUserDirectory;
         $this->notifier = new SpyPostAuthorNotifier;
@@ -57,14 +54,14 @@ final class CommentHandlersTest extends TestCase
         $this->post = PostId::generate();
     }
 
-    public function test_placing_a_comment_counts_it_and_publishes_who_to_notify(): void
+    public function test_placing_a_comment_publishes_on_which_post_and_who_to_notify(): void
     {
         $id = $this->place($this->commenter);
 
         $this->assertNotNull($this->comments->byId($id));
-        $this->assertSame(1, $this->counters->comments[$this->post->value]);
         $event = $this->events->published[0];
         $this->assertInstanceOf(CommentPlaced::class, $event);
+        $this->assertTrue($event->postId->equals($this->post));
         $this->assertTrue($event->postAuthorId->equals($this->postAuthor));
     }
 
@@ -75,7 +72,6 @@ final class CommentHandlersTest extends TestCase
         (new PlaceCommentHandler(
             $this->comments,
             new FakePostDirectory,
-            $this->counters,
             new ImmediateTransactionManager,
             $this->events,
             new FrozenClock
@@ -119,7 +115,7 @@ final class CommentHandlersTest extends TestCase
         $this->assertSame([], $this->notifier->sent);
     }
 
-    public function test_only_the_author_deletes_and_the_count_follows(): void
+    public function test_only_the_author_deletes_and_the_deletion_is_published(): void
     {
         $id = $this->place($this->commenter);
 
@@ -134,7 +130,9 @@ final class CommentHandlersTest extends TestCase
         $this->deleteHandler()
             ->handle($id, $this->commenter);
         $this->assertNull($this->comments->byId($id));
-        $this->assertSame(0, $this->counters->comments[$this->post->value]);
+        $deleted = $this->events->published[1];
+        $this->assertInstanceOf(CommentDeleted::class, $deleted);
+        $this->assertTrue($deleted->postId->equals($this->post));
     }
 
     public function test_an_unknown_comment_is_not_found(): void
@@ -153,7 +151,6 @@ final class CommentHandlersTest extends TestCase
         return (new PlaceCommentHandler(
             $this->comments,
             $posts,
-            $this->counters,
             new ImmediateTransactionManager,
             $this->events,
             new FrozenClock(
@@ -175,9 +172,8 @@ final class CommentHandlersTest extends TestCase
     {
         return new DeleteCommentHandler(
             $this->comments,
-            $this->counters,
             new ImmediateTransactionManager,
-            new SpyEventBus,
+            $this->events,
             new FrozenClock
         );
     }

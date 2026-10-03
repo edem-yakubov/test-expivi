@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Modules\Identity\Tests\Unit\Application\Command;
 
 use DateTimeImmutable;
-use Illuminate\Http\UploadedFile;
 use Modules\Identity\Application\Command\ChangeAvatar;
 use Modules\Identity\Application\Command\ChangeAvatarHandler;
 use Modules\Identity\Application\Command\RemoveAvatarHandler;
@@ -17,6 +16,7 @@ use Modules\Identity\Domain\Model\Username;
 use Modules\Identity\Tests\Doubles\InMemoryUserRepository;
 use Modules\Media\Application\Contract\ImageOwner;
 use Modules\Media\Application\Contract\ImagePurpose;
+use Modules\Media\Application\Contract\ImageUpload;
 use Modules\Media\Tests\Doubles\FakeImageLibrary;
 use Modules\Shared\Domain\Model\ImageId;
 use Modules\Shared\Domain\Model\UserId;
@@ -90,6 +90,6 @@ final class AvatarHandlersTest extends TestCase
     private function changeAvatar(): void
     {
         (new ChangeAvatarHandler($this->users, $this->images, new ImmediateTransactionManager))
-            ->handle(new ChangeAvatar(UploadedFile::fake()->create('me.jpg')), $this->jane->id);
+            ->handle(new ChangeAvatar(new ImageUpload('/tmp/me.jpg', 'jpg')), $this->jane->id);
     }
 }

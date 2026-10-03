@@ -7,33 +7,13 @@ namespace Modules\Post\Application\Contract;
 use Modules\Shared\Domain\Model\PostId;
 
 /**
- * Like and comment counts per post (D15.1). They live in the cache (Redis), not in the posts table: the likes and
- * comments rows are the truth, and a count the cache doesn't hold is recounted from them. Change a count only after
- * the like or comment has been committed, so a rolled-back change is never counted.
+ * Like and comment counts per post (D15.1), read-only for other modules. They live in the cache (Redis), not in the
+ * posts table: the likes and comments rows are the truth, and a count the cache doesn't hold is recounted from them.
+ * Nobody outside the Post module changes a count: it moves them itself when a like or comment event arrives.
  */
 interface PostCounters
 {
-    /**
-     * @return int the new count
-     */
-    public function incrementLikes(PostId $postId): int;
-
-    /**
-     * @return int the new count
-     */
-    public function decrementLikes(PostId $postId): int;
-
     public function likes(PostId $postId): int;
-
-    /**
-     * @return int the new count
-     */
-    public function incrementComments(PostId $postId): int;
-
-    /**
-     * @return int the new count
-     */
-    public function decrementComments(PostId $postId): int;
 
     /**
      * The counts of several posts at once, for list pages.

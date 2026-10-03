@@ -132,8 +132,9 @@ lines to paste.
 
 How modules work together:
 - **Contracts:** modules talk through each other's application contracts (`PostDirectory`, `PostCounters`,
-  `UserDirectory`, `ImageLibrary`) or react to domain events, never by reaching into another module's domain or
-  tables.
+  `UserDirectory`, `ImageLibrary`) or react to domain events (the Post module keeps its like and comment counts
+  from `PostLiked`, `PostUnliked`, `CommentPlaced` and `CommentDeleted`), never by reaching into another module's
+  domain or tables.
 - **Writes** go through aggregates.
 - **List endpoints** use read models that may join other modules' tables read-only (CQRS-lite), so a timeline
   page costs three queries (five while its like and comment counts aren't in the Redis cache yet).
@@ -146,7 +147,7 @@ Each row links to its ADR with the options considered, the reasoning and the lim
 
 | Decision | Why | Trade-off |
 |----------|-----|-----------|
-| **Modular monolith, hexagonal modules, pure domain + mappers** ([0001](docs/adr/0001-modular-monolith-with-hexagonal-modules.md)) | Business rules are explicit and framework-free (96 unit tests run in about 0.1 s); modules have seams several developers can own | More code (persistence models and mappers, ports); boundaries are checked in review, not by a tool |
+| **Modular monolith, hexagonal modules, pure domain + mappers** ([0001](docs/adr/0001-modular-monolith-with-hexagonal-modules.md)) | Business rules are explicit and framework-free (95 unit tests run in about 0.1 s); modules have seams several developers can own | More code (persistence models and mappers, ports); boundaries are checked in review, not by a tool |
 | **UUID v7 ids generated in the domain** ([0002](docs/adr/0002-uuid-v7-identifiers-generated-in-the-domain.md)) | Opaque, time-ordered: B-tree friendly and "newest first" for keyset paging | 16-byte keys |
 | **RFC 9457 errors; 403 for non-owners** ([0003](docs/adr/0003-api-errors-as-problem-details.md), [0006](docs/adr/0006-post-deletion-and-authorization.md)) | One error shape; ownership is a domain rule mapped to 403 in one place; posts are public, so a 404 would hide nothing | Slightly more verbose than Laravel's default errors |
 | **Sanctum personal access tokens** ([0004](docs/adr/0004-authentication-with-sanctum-tokens.md)) | First-party; works for web and mobile; revocable per device; 30-day expiry; throttled login; unknown email and wrong password look identical | A token lookup per request; no refresh tokens |
@@ -167,8 +168,8 @@ PostgreSQL features):
 
 | Level | Count | What it covers | Why at this level |
 |-------|-------|----------------|-------------------|
-| Unit | 97 | Value objects, aggregate rules (only the author deletes, one like per user, status transitions), handlers with in-memory doubles | Fast; documents the business rules without a framework |
-| Integration | 44 | Repositories and mappers, cascades and CHECK constraints, Sanctum tokens, real GD thumbnails on a fake disk, after-commit event and job behaviour, cached counts (one test against Redis), the sweeper, the seeder, the module generator | Adapters are where persistence and infrastructure bugs hide |
+| Unit | 95 | Value objects, aggregate rules (only the author deletes, one like per user, status transitions), handlers with in-memory doubles | Fast; documents the business rules without a framework |
+| Integration | 46 | Repositories and mappers, cascades and CHECK constraints, Sanctum tokens, real GD thumbnails on a fake disk, after-commit event and job behaviour, cached counts (one test against Redis), the sweeper, the seeder, the module generator | Adapters are where persistence and infrastructure bugs hide |
 | Feature | 112 | Every endpoint: 401, 403, 404, 422 and the happy path, response shapes (checked against OpenAPI), queued side effects, query-count guards | The contract clients depend on |
 
 - **Also verified by hand against the running stack:**
@@ -177,6 +178,24 @@ PostgreSQL features):
   - comment emails arrived in Mailpit;
   - storage switched to RustFS by configuration only.
 - **Not tested:** framework and package internals, such as image resizing quality or Sanctum's hashing.
+
+## Known compromises
+
+- **Modules share one database.** Read models join other modules' tables read-only (the timeline joins `users` and
+  `likes`; profile counts read `posts`, `likes` and `comments`). Cached counts no longer do: the Post module asks
+  the Like and Comment modules to count their own rows (`LikeCounts`, `CommentCounts`), which is the pattern the
+  remaining joins would follow. It keeps a page at a fixed number of queries, but a module can't be moved to its
+  own database without first replacing those joins with contract calls or projections.
+- **Post and Like/Comment know each other.** Like and Comment call Post's contracts (`PostDirectory`,
+  `PostCounters`) and implement its `LikeCounts` / `CommentCounts`; Post listens to their events to keep its
+  counts. Both directions go through published contracts and events, never internals, but it is a two-way
+  dependency.
+- **No transactional outbox.** Events are dispatched after the commit. If Redis is down at that moment, the email
+  job or the count change is lost: the failure is reported and the request still succeeds, since its data is
+  committed. Counts heal on expiry or with `posts:reconcile-counters`; a lost email is not retried. An outbox table
+  with a relay would close this gap.
+- **Polling skips posts in a burst.** More than 50 new posts between two polls return the newest 50 with
+  `has_more`, and the client reloads the timeline instead of paging through the poll.
 
 ## What I left out, and what I'd do with more time
 
@@ -207,7 +226,7 @@ tested and documented. The trail is committed:
 - **[`docs/PLAN.md`](docs/PLAN.md):** the plan written before any code. Each step started by presenting its open
   decisions with a recommendation; the decision log records what I chose, including where I overrode a
   recommendation (for example `modules/` + `Modules\`, and no Deptrac).
-- **[`docs/adr/`](docs/adr/):** 13 decision records written as the work progressed.
+- **[`docs/adr/`](docs/adr/):** 14 decision records written as the work progressed.
 - **[`AGENTS.md`](AGENTS.md) and [`CLAUDE.md`](CLAUDE.md):** the project rules the agent followed (architecture,
   conventions, logging every prompt), grown as conventions emerged. The Laravel Boost guidelines and skills sit
   alongside them.

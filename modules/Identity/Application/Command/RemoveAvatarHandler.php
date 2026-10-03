@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Modules\Identity\Application\Command;
 
-use Modules\Identity\Domain\Exception\UserNotFound;
 use Modules\Identity\Domain\Repository\UserRepository;
 use Modules\Media\Application\Contract\ImageLibrary;
 use Modules\Shared\Application\Port\TransactionManager;
+use Modules\Shared\Domain\Exception\UserNotFound;
 use Modules\Shared\Domain\Model\UserId;
 
 final readonly class RemoveAvatarHandler

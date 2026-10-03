@@ -7,6 +7,7 @@ namespace Modules\Shared\Tests\Integration\Infrastructure;
 use DateTimeImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Exceptions;
 use Modules\Shared\Application\Port\EventBus;
 use Modules\Shared\Application\Port\TransactionManager;
 use Modules\Shared\Tests\Fixtures\WidgetAssembled;
@@ -65,6 +66,29 @@ final class LaravelEventBusTest extends TestCase
         }
 
         Event::assertNotDispatched(WidgetAssembled::class);
+    }
+
+    public function test_a_failing_listener_is_reported_and_does_not_fail_the_committed_work(): void
+    {
+        Exceptions::fake();
+        $heard = [];
+        Event::listen(WidgetAssembled::class, function (WidgetAssembled $event) use (&$heard): void {
+            $heard[] = $event->widget;
+
+            throw new RuntimeException('The cache is down.');
+        });
+        $bus = $this->app->make(EventBus::class);
+
+        $result = $this->app->make(TransactionManager::class)
+            ->run(function () use ($bus): string {
+                $bus->publish($this->event('first'), $this->event('second'));
+
+                return 'committed';
+            });
+
+        $this->assertSame('committed', $result);
+        $this->assertSame(['first', 'second'], $heard);
+        Exceptions::assertReported(RuntimeException::class);
     }
 
     private function event(string $widget): WidgetAssembled

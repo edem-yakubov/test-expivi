@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Post\Application\Data;
 
 use DateTimeImmutable;
+use Modules\Identity\Application\Contract\AuthorView;
 use Modules\Media\Application\Contract\ImageView;
 use Spatie\LaravelData\Data;
 

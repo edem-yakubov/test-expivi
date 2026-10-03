@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Modules\Identity\Application\Command;
 
-use Modules\Identity\Domain\Exception\UserNotFound;
 use Modules\Identity\Domain\Repository\UserRepository;
 use Modules\Media\Application\Contract\ImageLibrary;
 use Modules\Media\Application\Contract\ImageOwner;
 use Modules\Media\Application\Contract\ImagePurpose;
 use Modules\Shared\Application\Port\TransactionManager;
+use Modules\Shared\Domain\Exception\UserNotFound;
 use Modules\Shared\Domain\Model\UserId;
 
 final readonly class ChangeAvatarHandler

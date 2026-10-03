@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Post\Application\Command;
 
-use Illuminate\Http\UploadedFile;
+use Modules\Media\Application\Contract\ImageUpload;
 use Modules\Post\Domain\Model\PostText;
 use Modules\Post\Domain\Model\PostType;
 use Modules\Post\Domain\Model\VideoUrl;
@@ -46,7 +46,7 @@ final class CreatePost extends Data
         #[RequiredIf('type', PostType::Picture), ProhibitedUnless('type', PostType::Picture)]
         #[File, Mimes('jpg', 'png', 'webp'), Max(self::MAX_IMAGE_KILOBYTES)]
         #[Dimensions(maxWidth: self::MAX_IMAGE_PIXELS, maxHeight: self::MAX_IMAGE_PIXELS)]
-        public ?UploadedFile $image,
+        public ?ImageUpload $image,
     ) {}
 
     /**

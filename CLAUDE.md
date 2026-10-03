@@ -18,5 +18,5 @@ agents. They are imported here:
 - **Skills** in `.claude/skills/` (Boost-generated): activate `laravel-best-practices` for backend code and
   `testing-best-practices` for tests. Where they suggest `FormRequest` or Eloquent API Resources, the project
   rules in `AGENTS.md` win.
-- **Commits:** commit and push each logical change straight to `origin main` as it lands (D1.5). No branches or
-  PRs, no force-push.
+- **Commits:** never commit or push until the user approves (prompt #18). Then commit only the change's own files,
+  straight to `origin main` (D1.5): no branches or PRs, no force-push.

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Modules\Comment\Application\Data;
 
 use DateTimeImmutable;
-use Modules\Post\Application\Data\AuthorView;
+use Modules\Identity\Application\Contract\AuthorView;
 use Spatie\LaravelData\Data;
 
 /**

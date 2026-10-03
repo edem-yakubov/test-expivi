@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Modules\Media\Tests\Doubles;
 
-use Illuminate\Http\UploadedFile;
 use Modules\Media\Application\Contract\ImageLibrary;
 use Modules\Media\Application\Contract\ImageOwner;
 use Modules\Media\Application\Contract\ImagePurpose;
+use Modules\Media\Application\Contract\ImageUpload;
 use Modules\Media\Application\Contract\StoredImage;
 use Modules\Shared\Domain\Model\ImageId;
 
@@ -25,7 +25,7 @@ final class FakeImageLibrary implements ImageLibrary
     /** @var list<ImageId> */
     public array $removedImages = [];
 
-    public function store(UploadedFile $file, ImageOwner $owner, ImagePurpose $purpose): StoredImage
+    public function store(ImageUpload $file, ImageOwner $owner, ImagePurpose $purpose): StoredImage
     {
         $this->stored[] = ['owner' => $owner, 'purpose' => $purpose];
 

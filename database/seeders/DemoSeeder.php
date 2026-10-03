@@ -3,11 +3,11 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
-use Illuminate\Http\UploadedFile;
 use Modules\Comment\Application\Command\PlaceComment;
 use Modules\Comment\Application\Command\PlaceCommentHandler;
 use Modules\Identity\Infrastructure\Persistence\UserModel;
 use Modules\Like\Application\Command\LikePostHandler;
+use Modules\Media\Application\Contract\ImageUpload;
 use Modules\Post\Application\Command\CreatePost;
 use Modules\Post\Application\Command\CreatePostHandler;
 use Modules\Shared\Domain\Model\PostId;
@@ -69,7 +69,7 @@ class DemoSeeder extends Seeder
     /**
      * A colourful JPEG made with GD, as if a client had uploaded it.
      */
-    private function picture(): UploadedFile
+    private function picture(): ImageUpload
     {
         $width = 1200;
         $height = 800;
@@ -92,6 +92,6 @@ class DemoSeeder extends Seeder
         $path = (string) tempnam(sys_get_temp_dir(), 'demo').'.jpg';
         imagejpeg($image, $path, 85);
 
-        return new UploadedFile($path, 'demo.jpg', 'image/jpeg', null, test: true);
+        return new ImageUpload($path, 'jpg');
     }
 }

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Modules\Identity\Tests\Unit\Domain\Model;
 
 use DateTimeImmutable;
-use Modules\Identity\Domain\Event\UserRegistered;
 use Modules\Identity\Domain\Exception\InvalidBio;
 use Modules\Identity\Domain\Exception\InvalidDisplayName;
 use Modules\Identity\Domain\Model\Bio;
@@ -20,26 +19,15 @@ use PHPUnit\Framework\TestCase;
 
 final class UserTest extends TestCase
 {
-    public function test_registering_records_a_user_registered_event(): void
+    public function test_a_user_is_registered_at_the_given_time(): void
     {
         $id = UserId::generate();
         $now = new DateTimeImmutable('2026-09-30 12:00:00');
 
         $user = User::register($id, ...$this->details(), now: $now);
 
-        $events = $user->releaseEvents();
-        $this->assertCount(1, $events);
-        $this->assertInstanceOf(UserRegistered::class, $events[0]);
-        $this->assertTrue($events[0]->userId->equals($id));
-        $this->assertEquals($now, $events[0]->occurredAt());
+        $this->assertTrue($user->id->equals($id));
         $this->assertEquals($now, $user->registeredAt);
-    }
-
-    public function test_reconstituting_from_storage_records_nothing(): void
-    {
-        $user = User::reconstitute(UserId::generate(), ...$this->details(), registeredAt: new DateTimeImmutable);
-
-        $this->assertSame([], $user->releaseEvents());
     }
 
     public function test_changing_the_avatar_hands_back_the_replaced_one(): void

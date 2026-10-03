@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Post\Tests\Unit\Application\Command;
 
-use Illuminate\Http\UploadedFile;
 use Modules\Media\Application\Contract\ImageOwner;
 use Modules\Media\Application\Contract\ImagePurpose;
+use Modules\Media\Application\Contract\ImageUpload;
 use Modules\Media\Tests\Doubles\FakeImageLibrary;
 use Modules\Post\Application\Command\CreatePost;
 use Modules\Post\Application\Command\CreatePostHandler;
@@ -92,7 +92,7 @@ final class CreatePostHandlerTest extends TestCase
         $author = UserId::generate();
 
         $id = $this->handler->handle(
-            new CreatePost('picture', 'Sunset', null, UploadedFile::fake()->create('sunset.jpg')),
+            new CreatePost('picture', 'Sunset', null, new ImageUpload('/tmp/sunset.jpg', 'jpg')),
             $author
         );
 
@@ -114,7 +114,7 @@ final class CreatePostHandlerTest extends TestCase
 
         try {
             $handler->handle(
-                new CreatePost('picture', null, null, UploadedFile::fake()->create('sunset.jpg')),
+                new CreatePost('picture', null, null, new ImageUpload('/tmp/sunset.jpg', 'jpg')),
                 UserId::generate()
             );
             $this->fail('Expected the repository failure to surface.');

@@ -6,7 +6,6 @@ namespace Modules\Identity\Tests\Unit\Application\Command;
 
 use Modules\Identity\Application\Command\RegisterUser;
 use Modules\Identity\Application\Command\RegisterUserHandler;
-use Modules\Identity\Domain\Event\UserRegistered;
 use Modules\Identity\Domain\Exception\EmailAlreadyTaken;
 use Modules\Identity\Domain\Exception\UsernameAlreadyTaken;
 use Modules\Identity\Tests\Doubles\FakeAccessTokens;
@@ -14,27 +13,22 @@ use Modules\Identity\Tests\Doubles\FakePasswordHasher;
 use Modules\Identity\Tests\Doubles\InMemoryUserRepository;
 use Modules\Shared\Tests\Doubles\FrozenClock;
 use Modules\Shared\Tests\Doubles\ImmediateTransactionManager;
-use Modules\Shared\Tests\Doubles\SpyEventBus;
 use PHPUnit\Framework\TestCase;
 
 final class RegisterUserHandlerTest extends TestCase
 {
     private InMemoryUserRepository $users;
 
-    private SpyEventBus $events;
-
     private RegisterUserHandler $handler;
 
     protected function setUp(): void
     {
         $this->users = new InMemoryUserRepository;
-        $this->events = new SpyEventBus;
         $this->handler = new RegisterUserHandler(
             $this->users,
             new FakePasswordHasher,
             new FakeAccessTokens,
             new ImmediateTransactionManager,
-            $this->events,
             new FrozenClock,
         );
     }
@@ -52,14 +46,6 @@ final class RegisterUserHandlerTest extends TestCase
         $this->assertSame($saved[0]->id->value, $view->user->id);
         $this->assertSame("token-for-{$saved[0]->id->value}-on-iphone", $view->token);
         $this->assertSame('Bearer', $view->tokenType);
-    }
-
-    public function test_publishes_that_the_user_registered(): void
-    {
-        $this->handler->handle($this->command());
-
-        $this->assertCount(1, $this->events->published);
-        $this->assertInstanceOf(UserRegistered::class, $this->events->published[0]);
     }
 
     public function test_uses_a_default_device_name_when_none_is_given(): void

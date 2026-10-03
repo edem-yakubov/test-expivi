@@ -2,15 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Modules\Identity\Domain\Event;
+namespace Modules\Like\Domain\Event;
 
 use DateTimeImmutable;
 use Modules\Shared\Domain\Event\DomainEvent;
+use Modules\Shared\Domain\Model\PostId;
 use Modules\Shared\Domain\Model\UserId;
 
-final readonly class UserRegistered implements DomainEvent
+final readonly class PostLiked implements DomainEvent
 {
     public function __construct(
+        public PostId $postId,
         public UserId $userId,
         private DateTimeImmutable $occurredAt,
     ) {}

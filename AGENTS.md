@@ -27,9 +27,10 @@ Instructions for every AI agent working in this repository (Claude Code, Junie, 
    *Proposed*.
 3. **Record decisions.** When a decision is accepted, mark it *Accepted* in the plan's decision log. For
    architecturally significant ones, write an ADR from `docs/adr/0000-template.md`.
-4. **Real history, straight to `main`.** Small, meaningful commits using Conventional Commits (`feat(post): …`,
-   `test(like): …`), committed and pushed directly to `main` on `origin`. No feature branches or PRs (D1.5).
-   Never squash and never rewrite pushed history: reviewers want the real commit trail.
+4. **Real history, straight to `main`, after approval.** Small, meaningful commits using Conventional Commits
+   (`feat(post): …`, `test(like): …`), committed and pushed directly to `main` on `origin`, but only once the user
+   has approved the change (prompt #18). No feature branches or PRs (D1.5). Never squash and never rewrite pushed
+   history: reviewers want the real commit trail.
 5. **Done means verified.** A change is done when its tests and the QA gates pass (`make ci`) and the docs it
    touches (plan status, OpenAPI, README, ADRs) are updated.
 
@@ -101,16 +102,25 @@ Dependency rules. No tool enforces them (Deptrac was rejected in D1.4), so check
   middleware), migrations in `Infrastructure/Persistence/Migrations/`, port bindings in the provider's `$bindings`.
 - **Write handlers:** do the work inside `TransactionManager::run()`, save the aggregate, then
   `EventBus::publish(...$aggregate->releaseEvents())` inside the same transaction (dispatch happens after
-  commit). Read the time from `Clock` and pass it into the domain. Cache writes happen after `run()` returns,
-  never inside the transaction: like and comment counts live in the Redis cache (`PostCounters`, D15.1).
+  commit). Read the time from `Clock` and pass it into the domain. Cache writes never happen inside the
+  transaction: they are done by listeners of the published events, which run after the commit. Like and comment
+  counts live in the Redis cache (D15.1): the Like and Comment modules only publish `PostLiked`, `PostUnliked`,
+  `CommentPlaced` and `CommentDeleted`; the Post module moves the counts (`KeepPostCounters`), and other modules
+  only read them through `PostCounters`. A listener that fails after the commit is reported, never thrown into the
+  request (`LaravelEventBus`).
 - **Identities:** `XxxId::generate()` in the domain (UUID v7). Parse client input with `XxxId::fromString()`.
 - **Errors:** throw a domain exception of the right category (`NotFound`, `AccessDenied`, `Conflict`,
   `InvariantViolation`) with a client-safe message. Its class name becomes the public error code, so name it well.
+  `PostNotFound` and `UserNotFound` live in the Shared kernel, next to `PostId` and `UserId`: don't copy them into
+  a module.
 - **Auth:** protect routes with `auth:sanctum`; get the actor with `Modules\Shared\Infrastructure\Http\CurrentActor`
   and pass the `UserId` into handlers. Handlers never read Laravel auth.
 - **Images:** other modules use `Modules\Media\Application\Contract\ImageLibrary` only (store, views, remove),
-  never Spatie or the media tables directly. Store images inside the owning transaction; removal is always queued
-  after commit (`removeAllOf()` / `remove()`).
+  never Spatie or the media tables directly. Commands carry an upload as `ImageUpload` (laravel-data casts the
+  request's file to it), never as Laravel's `UploadedFile`. A small write stores its image inside the owning
+  transaction (avatars); publishing a post stores it before the transaction opens and removes it again if
+  publishing fails, so post ids keep following commit order for polling (`CreatePostHandler`). Removal is always
+  queued after commit (`removeAllOf()` / `remove()`).
 - **API docs:** every endpoint, response field and error must be in `docs/openapi.yaml`. Feature tests validate
   every API response against it and fail on anything undocumented; update the spec together with the code.
 - **Side effects outside the request** (emails, file removal): publish a domain event or dispatch a job from the

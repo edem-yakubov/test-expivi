@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Modules\Media\Infrastructure\Library;
 
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Http\UploadedFile;
 use Modules\Media\Application\Contract\ImageLibrary;
 use Modules\Media\Application\Contract\ImageOwner;
 use Modules\Media\Application\Contract\ImagePurpose;
+use Modules\Media\Application\Contract\ImageUpload;
 use Modules\Media\Application\Contract\ImageView;
 use Modules\Media\Application\Contract\StoredImage;
 use Modules\Media\Application\Contract\ThumbnailUrls;
@@ -33,10 +33,10 @@ final readonly class SpatieImageLibrary implements ImageLibrary, ThumbnailGenera
         private FileManipulator $fileManipulator,
     ) {}
 
-    public function store(UploadedFile $file, ImageOwner $owner, ImagePurpose $purpose): StoredImage
+    public function store(ImageUpload $file, ImageOwner $owner, ImagePurpose $purpose): StoredImage
     {
         $id = ImageId::generate();
-        $dimensions = getimagesize($file->getRealPath()) ?: [0, 0];
+        $dimensions = getimagesize($file->path) ?: [0, 0];
 
         $image = ImageModel::query()
             ->create([
@@ -50,8 +50,8 @@ final readonly class SpatieImageLibrary implements ImageLibrary, ThumbnailGenera
             ]);
 
         // The stored name never contains the uploader's file name
-        $image->addMedia($file)
-            ->usingFileName($id->value.'.'.($file->guessExtension() ?? 'img'))
+        $image->addMedia($file->path)
+            ->usingFileName($id->value.'.'.$file->extension)
             ->toMediaCollection($purpose->value);
 
         return new StoredImage($id, $dimensions[0], $dimensions[1]);

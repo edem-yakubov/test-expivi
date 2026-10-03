@@ -6,7 +6,8 @@ namespace Modules\Post\Infrastructure\Cache;
 
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Contracts\Config\Repository as Config;
-use Illuminate\Database\DatabaseManager;
+use Modules\Post\Application\Contract\CommentCounts;
+use Modules\Post\Application\Contract\LikeCounts;
 use Modules\Post\Application\Contract\PostCounters;
 use Modules\Shared\Domain\Model\PostId;
 
@@ -14,25 +15,24 @@ use Modules\Shared\Domain\Model\PostId;
  * Keeps each post's counts in the cache (Redis outside the tests) as posts:{id}:likes and posts:{id}:comments
  * (D15.1). The likes and comments rows are the truth:
  *
- * - A change is an atomic INCRBY or DECRBY of the cached count. A count the cache didn't hold comes back as the
- *   change itself, so it is recounted from the rows instead, which also gives the key its expiry.
+ * - A change is an atomic INCRBY or DECRBY of the cached count. A count the cache doesn't hold is recounted from the
+ *   rows instead (the change is already committed, so the recount includes it), which also gives the key its expiry.
  * - A list page reads all its counts in one round trip and recounts the missing ones with one grouped query per
  *   table.
  * - Counts expire after posts.counters.ttl seconds. That bounds any drift: a change lost between a commit and the
  *   cache update, or a recount racing with a change.
  *
- * Recounting reads the Like and Comment modules' tables, read-only, as read models may (ADR-0001).
+ * The rows belong to the Like and Comment modules, so recounting asks them (LikeCounts, CommentCounts): this class
+ * never reads their tables.
  */
 final readonly class CachePostCounters implements PostCounters
 {
-    /**
-     * Each counter is named after the table whose rows it counts.
-     */
     private const COUNTERS = ['likes', 'comments'];
 
     public function __construct(
         private Cache $cache,
-        private DatabaseManager $database,
+        private LikeCounts $likeCounts,
+        private CommentCounts $commentCounts,
         private Config $config,
     ) {}
 
@@ -119,15 +119,31 @@ final readonly class CachePostCounters implements PostCounters
     }
 
     /**
+     * Drops the cached counts of a deleted post.
+     */
+    public function forget(PostId $postId): void
+    {
+        foreach (self::COUNTERS as $counter) {
+            $this->cache->forget($this->key($postId->value, $counter));
+        }
+    }
+
+    /**
      * @param  'likes'|'comments'  $counter
      * @param  1|-1  $delta
      */
     private function change(string $postId, string $counter, int $delta): int
     {
         $key = $this->key($postId, $counter);
+
+        // Incrementing a missing key would create it without an expiry: recount instead of changing it
+        if (! is_numeric($this->cache->get($key))) {
+            return $this->recount($counter, [$postId])[$postId];
+        }
+
         $count = $delta > 0 ? $this->cache->increment($key) : $this->cache->decrement($key);
 
-        // A count the cache didn't hold comes back as the change itself (1 or -1): recount it from the rows instead
+        // The count expired between the read and the change, so the change created the key (1 or -1): recount it
         if (! is_int($count) || $count < 0 || $count === $delta) {
             return $this->recount($counter, [$postId])[$postId];
         }
@@ -136,7 +152,8 @@ final readonly class CachePostCounters implements PostCounters
     }
 
     /**
-     * Counts the rows of the given posts with one grouped query and caches the counts, zeros included.
+     * Has the owning module count the rows of the given posts (one grouped query) and caches the counts, zeros
+     * included.
      *
      * @param  'likes'|'comments'  $counter
      * @param  list<string>  $postIds
@@ -148,19 +165,14 @@ final readonly class CachePostCounters implements PostCounters
             return [];
         }
 
-        $rows = $this->database->connection()
-            ->table($counter)
-            ->select('post_id')
-            ->selectRaw('count(*) as total')
-            ->whereIn('post_id', $postIds)
-            ->groupBy('post_id')
-            ->pluck('total', 'post_id');
+        $ids = array_map(fn (string $postId): PostId => PostId::fromString($postId), $postIds);
+        $rows = $counter === 'likes' ? $this->likeCounts->forPosts($ids) : $this->commentCounts->forPosts($ids);
 
         $counts = [];
         $entries = [];
 
         foreach ($postIds as $postId) {
-            $counts[$postId] = (int) ($rows[$postId] ?? 0);
+            $counts[$postId] = $rows[$postId] ?? 0;
             $entries[$this->key($postId, $counter)] = $counts[$postId];
         }
 

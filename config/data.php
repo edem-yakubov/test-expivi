@@ -1,6 +1,8 @@
 <?php
 
 use Illuminate\Contracts\Support\Arrayable;
+use Modules\Media\Application\Contract\ImageUpload;
+use Modules\Media\Infrastructure\Http\ImageUploadCast;
 use Spatie\LaravelData\Casts\DateTimeInterfaceCast;
 use Spatie\LaravelData\Casts\EnumCast;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
@@ -67,6 +69,7 @@ return [
     'casts' => [
         DateTimeInterface::class => DateTimeInterfaceCast::class,
         BackedEnum::class => EnumCast::class,
+        ImageUpload::class => ImageUploadCast::class,
         //        Enumerable::class => Spatie\LaravelData\Casts\EnumerableCast::class,
     ],
 

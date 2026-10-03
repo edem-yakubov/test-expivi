@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace Modules\Post\Tests\Integration\Cache;
 
 use Illuminate\Contracts\Config\Repository as Config;
-use Illuminate\Database\DatabaseManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Identity\Infrastructure\Persistence\UserModel;
+use Modules\Post\Application\Contract\CommentCounts;
+use Modules\Post\Application\Contract\LikeCounts;
 use Modules\Post\Infrastructure\Cache\CachePostCounters;
 use Modules\Post\Infrastructure\Persistence\PostModel;
 use Modules\Shared\Domain\Model\PostId;
@@ -79,6 +80,18 @@ final class CachePostCountersTest extends TestCase
         $this->assertSame(3, Cache::get("posts:{$this->post->value}:likes"));
     }
 
+    public function test_the_cached_counts_of_a_deleted_post_are_dropped(): void
+    {
+        $this->counters()
+            ->countsOf([$this->post]);
+
+        $this->counters()
+            ->forget($this->post);
+
+        $this->assertNull(Cache::get("posts:{$this->post->value}:likes"));
+        $this->assertNull(Cache::get("posts:{$this->post->value}:comments"));
+    }
+
     public function test_cached_counts_expire_and_are_recounted(): void
     {
         config(['posts.counters.ttl' => 60]);
@@ -96,9 +109,12 @@ final class CachePostCountersTest extends TestCase
     {
         // Outside the tests the application's cache store is Redis, so run the same counter against it
         $store = Cache::store('redis');
-        $counters = new CachePostCounters($store, $this->app->make(DatabaseManager::class), $this->app->make(
-            Config::class
-        ));
+        $counters = new CachePostCounters(
+            $store,
+            $this->app->make(LikeCounts::class),
+            $this->app->make(CommentCounts::class),
+            $this->app->make(Config::class),
+        );
         $this->like(2);
 
         try {

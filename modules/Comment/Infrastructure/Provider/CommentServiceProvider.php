@@ -11,8 +11,10 @@ use Modules\Comment\Domain\Event\CommentPlaced;
 use Modules\Comment\Domain\Repository\CommentRepository;
 use Modules\Comment\Infrastructure\Listener\SendNewCommentNotification;
 use Modules\Comment\Infrastructure\Notification\MailPostAuthorNotifier;
+use Modules\Comment\Infrastructure\Persistence\DatabaseCommentCounts;
 use Modules\Comment\Infrastructure\Persistence\DatabaseCommentReadModel;
-use Modules\Comment\Infrastructure\Persistence\DatabaseCommentRepository;
+use Modules\Comment\Infrastructure\Persistence\EloquentCommentRepository;
+use Modules\Post\Application\Contract\CommentCounts;
 use Modules\Shared\Infrastructure\Provider\ModuleServiceProvider;
 
 final class CommentServiceProvider extends ModuleServiceProvider
@@ -21,9 +23,10 @@ final class CommentServiceProvider extends ModuleServiceProvider
      * @var array<class-string, class-string>
      */
     public array $bindings = [
-        CommentRepository::class => DatabaseCommentRepository::class,
+        CommentRepository::class => EloquentCommentRepository::class,
         CommentReadModel::class => DatabaseCommentReadModel::class,
         PostAuthorNotifier::class => MailPostAuthorNotifier::class,
+        CommentCounts::class => DatabaseCommentCounts::class,
     ];
 
     public function boot(): void

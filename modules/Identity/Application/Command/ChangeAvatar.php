@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Identity\Application\Command;
 
-use Illuminate\Http\UploadedFile;
+use Modules\Media\Application\Contract\ImageUpload;
 use Spatie\LaravelData\Attributes\Validation\Dimensions;
 use Spatie\LaravelData\Attributes\Validation\File;
 use Spatie\LaravelData\Attributes\Validation\Max;
@@ -19,7 +19,7 @@ final class ChangeAvatar extends Data
 {
     public function __construct(
         #[File, Mimes('jpg', 'png', 'webp'), Max(5 * 1024), Dimensions(maxWidth: 8192, maxHeight: 8192)]
-        public UploadedFile $image,
+        public ImageUpload $image,
     ) {}
 
     /**

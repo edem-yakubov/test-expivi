@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Storage;
 use Modules\Media\Application\Contract\ImageLibrary;
 use Modules\Media\Application\Contract\ImageOwner;
 use Modules\Media\Application\Contract\ImagePurpose;
+use Modules\Media\Application\Contract\ImageUpload;
 use Modules\Media\Infrastructure\Persistence\ImageModel;
 use Modules\Media\Infrastructure\Persistence\MediaModel;
 use Modules\Media\Infrastructure\Queue\PerformImageConversionsJob;
@@ -41,8 +42,7 @@ final class SpatieImageLibraryTest extends TestCase
 
         $stored = $this->app->make(TransactionManager::class)
             ->run(fn () => $this->images->store(
-                UploadedFile::fake()
-                    ->image('holiday.jpg', 1200, 800),
+                $this->upload('holiday.jpg', 1200, 800),
                 ImageOwner::user(UserId::generate()),
                 ImagePurpose::PostPicture,
             ));
@@ -71,8 +71,7 @@ final class SpatieImageLibraryTest extends TestCase
         // The sync queue runs the conversion job right after the commit
         $stored = $this->app->make(TransactionManager::class)
             ->run(fn () => $this->images->store(
-                UploadedFile::fake()
-                    ->image('holiday.png', 2000, 1000),
+                $this->upload('holiday.png', 2000, 1000),
                 ImageOwner::user(UserId::generate()),
                 ImagePurpose::PostPicture,
             ));
@@ -101,8 +100,7 @@ final class SpatieImageLibraryTest extends TestCase
     {
         $stored = $this->app->make(TransactionManager::class)
             ->run(fn () => $this->images->store(
-                UploadedFile::fake()
-                    ->image('me.jpg', 900, 600),
+                $this->upload('me.jpg', 900, 600),
                 ImageOwner::user(UserId::generate()),
                 ImagePurpose::Avatar,
             ));
@@ -124,8 +122,7 @@ final class SpatieImageLibraryTest extends TestCase
         $queue = Queue::fake();
         $stored = $this->app->make(TransactionManager::class)
             ->run(fn () => $this->images->store(
-                UploadedFile::fake()
-                    ->image('broken.jpg', 800, 600),
+                $this->upload('broken.jpg', 800, 600),
                 ImageOwner::user(UserId::generate()),
                 ImagePurpose::PostPicture,
             ));
@@ -156,8 +153,7 @@ final class SpatieImageLibraryTest extends TestCase
         $queue = Queue::fake();
         $stored = $this->app->make(TransactionManager::class)
             ->run(fn () => $this->images->store(
-                UploadedFile::fake()
-                    ->image('ok.jpg', 800, 600),
+                $this->upload('ok.jpg', 800, 600),
                 ImageOwner::user(UserId::generate()),
                 ImagePurpose::PostPicture,
             ));
@@ -175,8 +171,7 @@ final class SpatieImageLibraryTest extends TestCase
         $owner = ImageOwner::user(UserId::generate());
         $stored = $this->app->make(TransactionManager::class)
             ->run(fn () => $this->images->store(
-                UploadedFile::fake()
-                    ->image('bye.jpg', 800, 600),
+                $this->upload('bye.jpg', 800, 600),
                 $owner,
                 ImagePurpose::PostPicture,
             ));
@@ -205,8 +200,7 @@ final class SpatieImageLibraryTest extends TestCase
         $owner = ImageOwner::user(UserId::generate());
         $this->app->make(TransactionManager::class)
             ->run(fn () => $this->images->store(
-                UploadedFile::fake()
-                    ->image('stay.jpg', 800, 600),
+                $this->upload('stay.jpg', 800, 600),
                 $owner,
                 ImagePurpose::PostPicture,
             ));
@@ -227,5 +221,18 @@ final class SpatieImageLibraryTest extends TestCase
         Storage::disk('public')
             ->assertExists("{$media->id}/{$media->file_name}");
         $this->assertSame(1, ImageModel::query()->count());
+    }
+
+    /**
+     * The fake's temporary file disappears with the fake, so the upload gets a copy that outlives it.
+     */
+    private function upload(string $name, int $width = 10, int $height = 10): ImageUpload
+    {
+        $file = UploadedFile::fake()
+            ->image($name, $width, $height);
+        $path = (string) tempnam(sys_get_temp_dir(), 'upload');
+        copy($file->getRealPath(), $path);
+
+        return new ImageUpload($path, $file->guessExtension() ?? 'img');
     }
 }

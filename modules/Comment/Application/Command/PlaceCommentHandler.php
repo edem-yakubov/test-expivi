@@ -4,16 +4,15 @@ declare(strict_types=1);
 
 namespace Modules\Comment\Application\Command;
 
-use Modules\Comment\Domain\Exception\PostNotFound;
 use Modules\Comment\Domain\Model\Comment;
 use Modules\Comment\Domain\Model\CommentId;
 use Modules\Comment\Domain\Model\CommentText;
 use Modules\Comment\Domain\Repository\CommentRepository;
-use Modules\Post\Application\Contract\PostCounters;
 use Modules\Post\Application\Contract\PostDirectory;
 use Modules\Shared\Application\Port\Clock;
 use Modules\Shared\Application\Port\EventBus;
 use Modules\Shared\Application\Port\TransactionManager;
+use Modules\Shared\Domain\Exception\PostNotFound;
 use Modules\Shared\Domain\Model\PostId;
 use Modules\Shared\Domain\Model\UserId;
 
@@ -22,15 +21,15 @@ final readonly class PlaceCommentHandler
     public function __construct(
         private CommentRepository $comments,
         private PostDirectory $posts,
-        private PostCounters $counters,
         private TransactionManager $transactions,
         private EventBus $events,
         private Clock $clock,
     ) {}
 
     /**
-     * Saves the comment; once it is committed, the post's cached comment count moves (D15.1) and CommentPlaced is
-     * dispatched. The email to the post's author is sent from a queued listener, never during this request.
+     * Saves the comment and publishes CommentPlaced, dispatched once the comment is committed: the Post module moves
+     * its cached comment count on it (D15.1), and a queued listener emails the post's author, never during this
+     * request.
      *
      * @throws PostNotFound
      */
@@ -38,7 +37,7 @@ final readonly class PlaceCommentHandler
     {
         $text = CommentText::fromString($command->text);
 
-        $commentId = $this->transactions->run(function () use ($postId, $author, $text): CommentId {
+        return $this->transactions->run(function () use ($postId, $author, $text): CommentId {
             $postAuthor = $this->posts->authorOf($postId) ?? throw PostNotFound::create();
 
             $comment = Comment::place(CommentId::generate(), $postId, $author, $postAuthor, $text, $this->clock->now());
@@ -48,9 +47,5 @@ final readonly class PlaceCommentHandler
 
             return $comment->id;
         });
-
-        $this->counters->incrementComments($postId);
-
-        return $commentId;
     }
 }

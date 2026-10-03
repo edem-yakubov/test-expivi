@@ -7,17 +7,17 @@ namespace Modules\Like\Tests\Integration;
 use DateTimeImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Identity\Infrastructure\Persistence\UserModel;
-use Modules\Like\Domain\Exception\PostNotFound;
 use Modules\Like\Domain\Model\Like;
 use Modules\Like\Domain\Model\LikeId;
 use Modules\Like\Domain\Repository\LikeRepository;
 use Modules\Post\Infrastructure\Persistence\PostModel;
 use Modules\Shared\Application\Port\TransactionManager;
+use Modules\Shared\Domain\Exception\PostNotFound;
 use Modules\Shared\Domain\Model\PostId;
 use Modules\Shared\Domain\Model\UserId;
 use Tests\TestCase;
 
-final class DatabaseLikeRepositoryTest extends TestCase
+final class EloquentLikeRepositoryTest extends TestCase
 {
     use RefreshDatabase;
 

@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace Modules\Identity\Domain\Model;
 
 use DateTimeImmutable;
-use Modules\Identity\Domain\Event\UserRegistered;
-use Modules\Shared\Domain\Model\AggregateRoot;
 use Modules\Shared\Domain\Model\ImageId;
 use Modules\Shared\Domain\Model\UserId;
 
-final class User extends AggregateRoot
+/**
+ * The user aggregate. It records no domain events: nothing reacts to a registration or an avatar change.
+ */
+final class User
 {
     private function __construct(
         public readonly UserId $id,
@@ -32,10 +33,7 @@ final class User extends AggregateRoot
         ?Bio $bio,
         DateTimeImmutable $now,
     ): self {
-        $user = new self($id, $name, $username, $email, $password, $bio, $now);
-        $user->recordThat(new UserRegistered($id, $now));
-
-        return $user;
+        return new self($id, $name, $username, $email, $password, $bio, $now);
     }
 
     /**
