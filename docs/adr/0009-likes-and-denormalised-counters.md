@@ -1,11 +1,14 @@
 # 0009 — Likes and denormalised counters
 
-- **Status:** Accepted; the counters (D7.2) are superseded by [0014](0014-like-and-comment-counts-in-the-redis-cache.md)
+- **Status:** Accepted; the counters (D7.2) are superseded by
+  [0014](0014-like-and-comment-counts-in-the-redis-cache.md); amended 2026-10-03 (see [Amendments](#amendments))
 - **Date:** 2026-09-30
-- **Decision IDs:** D7.1, D7.2 (see [plan](../PLAN.md#9-decision-log))
+- **Decision IDs:** D7.1, D7.2; amended by D16.2 and D16.6 (see [plan](../PLAN.md#9-decision-log))
 
 > The like rules below (unique index, idempotent endpoints) still hold. The `likes_count` column is gone: since
 > ADR-0014 the counts live in the Redis cache, changed after each commit and recounted from the rows when missing.
+> The Like module doesn't change them itself: it publishes `PostLiked` and `PostUnliked`, and the Post module moves
+> its cached count (D16.2).
 
 ## Context
 
@@ -49,3 +52,13 @@ and hits every timeline request) versus a denormalised `likes_count` column kept
 - Negative: two writes per like (the row and the counter), and a hot post's row lock serialises its likes.
   That is fine at this scale; at very high volume, counts would move to sharded counters or an async aggregate.
 - Comments count the same way when they arrive (Step 8).
+
+## Amendments
+
+- **2026-10-03** (prompt #20, D16.2): the Like module no longer calls the Post module to change a count. Its
+  handlers publish `PostLiked` or `PostUnliked` when a like row was actually added or removed, the Post module
+  moves its cached count on the event, and the handlers read the count for their answer through the now read-only
+  `PostCounters` contract.
+- **2026-10-03** (prompt #25, D16.6): the repository is built on an Eloquent model (`LikeModel`,
+  `EloquentLikeRepository`) like the other modules' repositories. The insert is still
+  `INSERT … ON CONFLICT DO NOTHING`, which is what the one-like rule rests on.

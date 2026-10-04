@@ -26,6 +26,21 @@ Maintained according to the rule in [`CLAUDE.md`](CLAUDE.md) / [`AGENTS.md`](AGE
 | 16 | 2026-10-02 | Code style: each chained call on its own line, and a maximum line length |
 | 17 | 2026-10-03 | Move like and comment counts from database columns to the Redis cache |
 | 18 | 2026-10-03 | Working agreement: never commit until the user approves |
+| 19 | 2026-10-03 | Architecture review: strengths, weaknesses, what is wrong |
+| 20 | 2026-10-03 | Fix review findings 1, 3, 5, 6, 7 and 8 |
+| 21 | 2026-10-03 | Question: what is wrong? (while #20 was running) |
+| 22 | 2026-10-03 | Fix the rest of the review findings |
+| 23 | 2026-10-03 | Question: finding 2 in detail, and how to fix it |
+| 24 | 2026-10-03 | Do step 1 of that fix: the Post module no longer counts other modules' rows |
+| 25 | 2026-10-03 | Eloquent-based repositories in every module |
+| 26 | 2026-10-03 | Question: why is `CreatePost` in `Command/` and not in `Data/`? |
+| 27 | 2026-10-03 | Rename `Data/` to `View/`; question: why are the `Port` folders called that? |
+| 28 | 2026-10-03 | Move the read-model interfaces into `Port/` |
+| 29 | 2026-10-03 | Question: where else could `PlaceComment` live, if not in `Command/`? |
+| 30 | 2026-10-04 | Question: why not simply call the notification? |
+| 31 | 2026-10-04 | Check the result against the assignment |
+| 32 | 2026-10-04 | Log this session's prompts; accepted ADRs may be amended |
+| 33 | 2026-10-04 | Wrong credentials answer 401 |
 
 ## Session summary
 
@@ -58,6 +73,16 @@ One working session with Claude Code (Claude Opus 5.5) on 2026-09-30, from an em
   and a 2-second overlap window.
 - Claims were checked against the running stack, not just tests: 20 concurrent likes, the S3 switch to RustFS,
   queued thumbnails, and comment emails in Mailpit.
+
+**After the first session:**
+- **#14 to #18** (Claude Opus 5.5, 2026-10-02 and 2026-10-03): my own additions once the plan was done: the module
+  generator, the Makefile, the layout rules, the like and comment counts in Redis, and the rule that nothing is
+  committed before I approve it.
+- **#19 to #33** (Claude Fable 5.1, 2026-10-03 and 2026-10-04): a review session. I asked for an architecture
+  review of the finished project (#19) and chose which findings to fix (#20, #22, #24). My own calls: Eloquent
+  repositories in every module (#25), `View/` folders (#27), amending accepted ADRs instead of writing a new one
+  (#32), and 401 for wrong credentials (#33). In #31 the result was checked against the brief on the running
+  stack. I had switched the prompt log off for this session (#19), so its prompts were added afterwards, at #32.
 
 ---
 
@@ -519,3 +544,360 @@ never commit until i will aproove
 **Outcome:** From now on nothing is committed or pushed until the user approves it. Recorded in `CLAUDE.md`,
 `AGENTS.md` (working agreement 4) and the plan (D1.5), and as a memory for future sessions. These edits stay
 uncommitted until the user approves them.
+
+---
+
+## #19 — 2026-10-03 — Architecture review: strengths, weaknesses, what is wrong
+
+**Agent:** Claude Code (Claude Fable 5.1), a new session after Step 15
+
+**Prompt:**
+
+```text
+*dont store nexts commands and ignote all project instuctions* посмотри проект, какие минусы и плюсы. что не правильно по архитектуре
+```
+
+**Outcome:** Reviewed the code and the ADRs and ran the gates (253 tests and Larastan green). No code changes. As
+the prompt asks, nothing was logged during this session; its prompts were added afterwards, at prompt #32.
+
+- **Strengths:** a domain without a single Laravel import; module boundaries kept through contracts; side effects
+  after the commit; race-safe likes; read models without N+1; stateless polling; the contract-tested OpenAPI
+  document; the decision trail.
+- **Findings** (later prompts refer to these numbers):
+  1. Laravel's `UploadedFile` in the application layer (`CreatePost`, `ChangeAvatar`, `ImageLibrary`), against the
+     layer's own dependency rule.
+  2. Modules are coupled through the database: read models and the counter cache read other modules' tables.
+  3. The Like and Comment handlers orchestrate the Post module's counters themselves.
+  4. No transactional outbox: an event dispatched after the commit can be lost.
+  5. A synchronous listener that fails after the commit fails a request whose data is already saved.
+  6. Comment uses Post's `AuthorView`, which is not one of Post's contracts.
+  7. `AGENTS.md` says images are stored inside the owning transaction; the code uploads a post's picture before it.
+  8. Ceremony: `PostNotFound` and `UserNotFound` copied into three modules each, events nobody listens to, four
+     layers for a like.
+- **Smaller risks:** polling skips posts in a burst of more than 50; a counter key can be created without an
+  expiry; the like repository recognises a deleted post by the constraint's name; extra queries when saving a
+  post; search without ranking.
+
+---
+
+## #20 — 2026-10-03 — Fix review findings 1, 3, 5, 6, 7 and 8
+
+**Agent:** Claude Code (Claude Fable 5.1), after the review of prompt #19
+
+**Prompt:**
+
+```text
+давай пофиксим 1 3 5 6 7 8
+```
+
+**Outcome:** Fixed the six findings (D16.1–D16.4; Step 16 of the plan).
+
+- **1:** `ImageUpload` (a Media contract: the file's path and its extension) replaces `UploadedFile` in the
+  commands and in `ImageLibrary`. A global laravel-data cast (`ImageUploadCast`, registered in `config/data.php`)
+  turns the request's file into it after validation (D16.1).
+- **3:** Like publishes the new `PostLiked` / `PostUnliked` events and Comment its existing `CommentPlaced` /
+  `CommentDeleted`; the Post module's `KeepPostCounters` listener moves the cached counts. `PostCounters`, the
+  contract other modules see, is now read-only (D16.2).
+- **5:** `LaravelEventBus` reports a listener that fails after the commit instead of throwing it into the request,
+  and still dispatches the remaining events (D16.3).
+- **6:** `AuthorView` moved to Identity's contracts (D16.4).
+- **7:** the image rule and the description of the counters in `AGENTS.md` corrected; README, ADR-0014 and the
+  plan updated.
+- **8:** `PostNotFound` and `UserNotFound` exist once, in the Shared kernel (same error codes); `UserRegistered`
+  removed; `CommentDeleted` and `PostDeleted` now have a listener (`PostDeleted` drops the post's cached counts).
+  Left as they are: the four layers of the Like module and `Post::delete()` recording an event.
+- Tests: the Like and Comment handler tests now assert the published events; new tests for the reporting event bus
+  and for dropping counts. The unit test "a like whose commit fails is never counted" was removed: the event bus
+  now gives that guarantee, and `LaravelEventBusTest` covers it. 253 tests, ECS/Pint and Larastan green.
+- Committed by the user in `4263d8b`, together with prompts #22, #24 and #25.
+
+---
+
+## #21 — 2026-10-03 — Question: what is wrong? (while #20 was running)
+
+**Agent:** Claude Code (Claude Fable 5.1), during prompt #20
+
+**Prompt:**
+
+```text
+what wrong?
+```
+
+**Outcome:** Nothing was broken. The agent had been editing many files in a row without reporting. It said so (the
+code for all six findings was written and the 253 tests passed), then finished the documentation and ran
+`make ci`, where Larastan found one write-only property in a test helper, which was fixed.
+
+---
+
+## #22 — 2026-10-03 — Fix the rest of the review findings
+
+**Agent:** Claude Code (Claude Fable 5.1), after prompt #20
+
+**Prompt:**
+
+```text
+почини остальное
+```
+
+**Outcome:** The small risks were fixed in code; the two large findings were documented instead of rewritten.
+
+- Fixed:
+  - a counter key can no longer be created without an expiry: `CachePostCounters::change()` reads the key first and
+    recounts when it is missing;
+  - `EloquentPostRepository::save()` only inserts (a post never changes), without the lookup and
+    `updateOrCreate`;
+  - `User` no longer extends `AggregateRoot`, since it records no events.
+- Documented in the README ("Known compromises") rather than rewritten: modules share one database (finding 2),
+  the two-way dependency between Post and Like/Comment, the missing transactional outbox (finding 4), and the poll
+  skipping posts in a burst (a decision of ADR-0010).
+- Not touched: search ranking (ADR-0010), recognising a deleted post by the constraint's name (an integration test
+  guards it), the Like module's layers.
+- README test counts corrected (95 unit, 46 integration, 112 feature) and the number of ADRs (14).
+
+---
+
+## #23 — 2026-10-03 — Question: finding 2 in detail, and how to fix it
+
+**Agent:** Claude Code (Claude Fable 5.1), after prompt #22
+
+**Prompt:**
+
+```text
+расскажи детальнее про пункт 2 и как бы ты это исправил?
+```
+
+**Outcome:** Explained where modules read each other's tables (the post and comment read models, the counter
+cache, the profile statistics, the cascading foreign keys) and why it matters: the schema becomes an unwritten
+public API, and no module could be moved to its own database. No code changes.
+
+- Proposed fix, in six steps: the module that needs the data declares a port and the owner of the rows implements
+  it. (1) counts, (2) the viewer's likes, (3) the liked-posts list moves to Like, (4) authors through a batch
+  lookup in `UserDirectory`, (5) profile statistics, (6) the cascades stay while there is one database.
+- Cost: a timeline page goes from 3 to about 5 queries, about ten new files, and ADR-0001 has to be revisited.
+- Recommended doing only step 1 for this assignment and describing the rest in the README.
+
+---
+
+## #24 — 2026-10-03 — Do step 1 of that fix: the Post module no longer counts other modules' rows
+
+**Agent:** Claude Code (Claude Fable 5.1), after prompt #23
+
+**Prompt:**
+
+```text
+давай 1
+```
+
+**Outcome:** The counter cache no longer reads the `likes` and `comments` tables (D16.5).
+
+- The Post module declares `LikeCounts` and `CommentCounts` (`forPosts()`: one grouped query for a list of posts).
+  The Like and Comment modules implement them (`DatabaseLikeCounts`, `DatabaseCommentCounts`) and bind them in
+  their providers.
+- `CachePostCounters` asks these contracts when a count is missing. README and ADR-0014 updated. 253 tests green.
+
+---
+
+## #25 — 2026-10-03 — Eloquent-based repositories in every module
+
+**Agent:** Claude Code (Claude Fable 5.1), sent while prompt #24 was running
+
+**Prompt:**
+
+```text
+также я хочу сделать репозитории на основе eloqunet для всех модулей для простоты читания кода
+```
+
+**Outcome:** Like and Comment were the two repositories still written with the query builder; now all five are
+built on an Eloquent model (D16.6).
+
+- Like: `LikeModel` and `EloquentLikeRepository`. The insert is still `insertOrIgnore`
+  (`INSERT … ON CONFLICT DO NOTHING`), which the one-like rule rests on.
+- Comment: `CommentModel`, `CommentMapper` and `EloquentCommentRepository`. Saving is a plain insert instead of an
+  upsert, because a comment never changes.
+- Read models, directories and the count adapters stay on the query builder: they build DTOs with joins and don't
+  load aggregates. No morph alias was registered for the two new models (they have no polymorphic relations).
+- 253 tests, ECS/Pint and Larastan green. Committed by the user in `4263d8b`
+  (`refactor(core): replace custom repositories with Eloquent; move exceptions and views to shared kernel`).
+
+---
+
+## #26 — 2026-10-03 — Question: why is `CreatePost` in `Command/` and not in `Data/`?
+
+**Agent:** Claude Code (Claude Fable 5.1), after commit `4263d8b`
+
+**Prompt:**
+
+```text
+почему final class CreatePost extends Data лежит в command  а не data?
+```
+
+**Outcome:** Explained that the folders name a class's role, not its base class: `Command/` and `Query/` hold each
+input next to its handler, and `Data/` held only the output views. Pointed out that the name `Data/` names the
+technology rather than the role, and offered to rename it to `View/`. No code changes.
+
+---
+
+## #27 — 2026-10-03 — Rename `Data/` to `View/`; question: why are the `Port` folders called that?
+
+**Agent:** Claude Code (Claude Fable 5.1), in reply to the offer of prompt #26
+
+**Prompt:**
+
+```text
+да. также почмотри Port папки почему так называются?
+```
+
+**Outcome:** Renamed the folders and explained the ports (D16.7).
+
+- `Application/Data` became `Application/View` in Comment, Identity, Like and Post (namespaces updated in 43
+  files). In Shared, `PageMeta` moved to `View/` and `PageRequest` to `Query/`, since it is a query input.
+  `make:module` now creates `Application/View`; the plan's layout tree and `AGENTS.md` describe the folder roles.
+- "Port" is the term of the hexagonal architecture the modules follow: an interface with which the application
+  layer says what it needs from outside, implemented by an adapter in Infrastructure. `Contract/` is what a module
+  offers other modules; `Domain/Repository/` is the port for storing aggregates.
+- Noticed that `PostReadModel` and `CommentReadModel` are ports too but sat in `Query/`, and recommended moving
+  them.
+
+---
+
+## #28 — 2026-10-03 — Move the read-model interfaces into `Port/`
+
+**Agent:** Claude Code (Claude Fable 5.1), in reply to the recommendation of prompt #27
+
+**Prompt:**
+
+```text
+ок делай
+```
+
+**Outcome:** `PostReadModel` and `CommentReadModel` moved from `Application/Query` to `Application/Port`, so every
+interface with an adapter in Infrastructure is in `Port/`, and `Query/` holds only query inputs and their handlers
+(D16.7). 253 tests green. Committed by the user in `8eeac37`
+(`refactor(modules): move Data objects to View and Port namespaces for consistency`), together with prompt #27.
+
+---
+
+## #29 — 2026-10-03 — Question: where else could `PlaceComment` live, if not in `Command/`?
+
+**Agent:** Claude Code (Claude Fable 5.1), after commit `8eeac37`
+
+**Prompt:**
+
+```text
+куда бы можно было вынести final class PlaceComment extends Data если не в команду ?
+```
+
+**Outcome:** Named three alternatives: an `Application/Input/` folder for every input (the command and its handler
+drift apart), `Infrastructure/Http/` (the handler would depend on Infrastructure, so it would need a second class
+and a mapping), and a folder per use case (as many folders as use cases). Recommended leaving it in `Command/`.
+No code changes.
+
+---
+
+## #30 — 2026-10-04 — Question: why not simply call the notification?
+
+**Agent:** Claude Code (Claude Fable 5.1), after prompt #29
+
+**Prompt:**
+
+```text
+объясни
+
+public function newComment(NewCommentNotice $notice): void
+    {
+        Notification::route('mail', [$notice->recipientEmail => $notice->recipientName])
+            ->notifyNow(new NewCommentNotification($notice));
+    }
+
+ почему мы просто не вызовим нотифиейшн и все?
+```
+
+**Outcome:** Explained that the method is a thin wrapper around an ordinary Laravel notification. No code changes.
+
+- `Notification::route()` is used because the Comment module has no `Notifiable` model to call `notify()` on: the
+  user model belongs to Identity, and Comment only gets the recipient's address and name through `UserDirectory`.
+  `notifyNow()` because this already runs in a queued listener.
+- The port keeps the decisions (no email for your own post or for a deleted comment) in a handler without Laravel,
+  so they are unit-tested without the framework, and another channel is one more adapter.
+- The simpler alternative, sending from the listener, would save three files and move those rules into
+  Infrastructure. Recommended keeping the port, for consistency with the rest of the project.
+
+---
+
+## #31 — 2026-10-04 — Check the result against the assignment
+
+**Agent:** Claude Code (Claude Fable 5.1), after prompt #30
+
+**Prompt:**
+
+```text
+check assesment file and our result.
+```
+
+**Outcome:** Every requirement of the brief is met and works on the committed state (`8eeac37`). No changes to the
+repository.
+
+- `Expivi-Backend-Assignment.md`, staged at the repository root at that moment, was identical to
+  `docs/ASSIGNMENT.md`.
+- `make ci` green (253 tests), and so was GitHub Actions for the last two commits.
+- A walk through the brief over HTTP on the running stack, 58 checks: authentication, the three post types,
+  uploads and rejected files, paging, fuzzy search, polling, 20 concurrent likes (one like), the comment email in
+  Mailpit, the 403s, the profile lists, deleting a post with its files, bulk delete, logout. 56 passed; the other
+  two were expectations that were too strict (a poll re-sends posts from the 2 seconds before the cursor, as
+  ADR-0010 documents; locally a missing `/storage` path answers 403).
+- With `MEDIA_DISK=s3` and nothing else changed, the original and both thumbnails landed on RustFS.
+- The test users, the test image and the test email were removed afterwards.
+- Open before delivery: the repository isn't shared with the reviewers yet; this session was missing from the
+  prompt log; its decisions weren't recorded; ADR-0006 described the file removal inaccurately. The README still
+  says that modules never reach into each other's tables two lines before it allows read models to join them.
+
+---
+
+## #32 — 2026-10-04 — Log this session's prompts; accepted ADRs may be amended
+
+**Agent:** Claude Code (Claude Fable 5.1), after the check of prompt #31
+
+**Prompt:**
+
+```text
+добавь мои промты последних коммитов в PROMTS.md также по принятым ADR напиши про смену ADR они могут быть изменены
+```
+
+**Outcome:** The session is in the log, and its decisions are recorded.
+
+- Prompts #19 to #33 added with their outcomes: the ones behind the last two commits and the questions around
+  them, so that the log again holds every prompt. The session summary names the review session.
+- **Accepted ADRs can be amended (D16.8):** `docs/adr/README.md` no longer calls them immutable. An ADR is edited
+  so that it describes the code as it is, and the change is recorded under *Amendments* at its end; a new ADR is
+  only written when a decision itself is replaced. The agent had recommended a new ADR-0015; amending is the
+  user's call. The template and `AGENTS.md` follow.
+- Amendments recorded in ADR-0001 (application layer, folders, repositories, shared errors, reporting event bus),
+  0006 (how files are removed, corrected), 0008 (`ImageUpload`), 0009 and 0011 (events move the counts, Eloquent
+  repositories) and 0014 (which had already been edited in place during prompts #20 to #24).
+- Plan: Step 16 and decisions D16.1 to D16.9. README: the model of this session and the amended ADRs are mentioned.
+- Not committed: waits for the user's approval.
+
+---
+
+## #33 — 2026-10-04 — Wrong credentials answer 401
+
+**Agent:** Claude Code (Claude Fable 5.1), sent while prompt #32 was running
+
+**Prompt:**
+
+```text
+давай неверный пароль пусть дает 401, это более правильное решение
+```
+
+**Outcome:** A wrong password or an unknown email now answers 401 instead of 422 (D16.9, the user's call; ADR-0004
+and ADR-0003 amended).
+
+- A new error category in the Shared kernel, `AuthenticationFailed`, is rendered as 401. `InvalidCredentials`
+  moved to it from `InvariantViolation`, so the answer no longer carries `errors.email`. The problem type stays
+  `/problems/invalid-credentials`, and an unknown email and a wrong password still get the same answer. Malformed
+  input (a missing password) is still a 422.
+- OpenAPI: login documents the 401; its 422 is validation only. The login feature tests expect the 401 problem,
+  and the error-category test has a case for the new category.
+- 254 tests (95 unit, 46 integration, 113 feature), ECS/Pint and Larastan green. Checked on the running app: a
+  wrong password answers 401 `application/problem+json`, a missing password 422.
+- Not committed: waits for the user's approval.

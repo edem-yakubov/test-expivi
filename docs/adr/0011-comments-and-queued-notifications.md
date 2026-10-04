@@ -1,9 +1,9 @@
 # 0011 — Comments and queued email notifications
 
 - **Status:** Accepted; the `comments_count` column is superseded by
-  [0014](0014-like-and-comment-counts-in-the-redis-cache.md)
+  [0014](0014-like-and-comment-counts-in-the-redis-cache.md); amended 2026-10-03 (see [Amendments](#amendments))
 - **Date:** 2026-09-30
-- **Decision IDs:** D8.1, D8.2 (see [plan](../PLAN.md#9-decision-log))
+- **Decision IDs:** D8.1, D8.2; amended by D16.2, D16.3 and D16.6 (see [plan](../PLAN.md#9-decision-log))
 
 ## Context
 
@@ -23,7 +23,8 @@ wait for it.
   consistent. The post's author can't delete other people's comments either; moderation is out of scope.
 - `posts.comments_count` changes in the same transaction as the comment, through the Post module's
   `PostCounters` contract (ADR-0009). `posts:reconcile-counters` fixes drift for both counters. *Since ADR-0014
-  the count lives in the Redis cache and changes after the comment is committed.*
+  the count lives in the Redis cache and changes after the comment is committed: the Comment module publishes
+  `CommentPlaced` and `CommentDeleted`, and the Post module moves its cached count (D16.2).*
 
 **Notification (D8.1):**
 
@@ -45,5 +46,16 @@ wait for it.
 - Positive: commenting is fast and never fails because of mail; a mail outage is retried and ends in `failed_jobs`
   instead of losing the comment; the rules (skip self, skip deleted) are unit-tested without mail.
 - Negative: emails arrive a moment later (as fast as the queue); there's no per-user notification preference or
-  digest; one email per comment can be noisy on busy posts.
+  digest; one email per comment can be noisy on busy posts. If the queue can't be reached right after the commit,
+  that email is lost: the failure is reported and the comment request still succeeds, because there is no
+  transactional outbox (D16.3).
 - With more time: notification settings, batching or digests, and in-app notifications alongside email.
+
+## Amendments
+
+- **2026-10-03** (prompt #20, D16.2): the Comment handlers no longer change the post's comment count. The Post
+  module moves it on `CommentPlaced` and `CommentDeleted` (which had no listener before).
+- **2026-10-03** (prompt #20, D16.3): a listener that fails after the commit, such as a queue that can't take the
+  email job, is reported instead of failing the request.
+- **2026-10-03** (prompt #25, D16.6): `CommentModel`, `CommentMapper` and `EloquentCommentRepository` replace the
+  query-builder repository. Saving is a plain insert, because a comment never changes after it is placed.

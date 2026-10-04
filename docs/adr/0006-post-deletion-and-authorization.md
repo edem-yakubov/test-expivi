@@ -1,8 +1,8 @@
 # 0006 — Post deletion and authorization
 
-- **Status:** Accepted
+- **Status:** Accepted; amended 2026-10-04 (see [Amendments](#amendments))
 - **Date:** 2026-09-30
-- **Decision IDs:** D4.4, D4.5 (see [plan](../PLAN.md#9-decision-log))
+- **Decision IDs:** D4.4, D4.5; amended by D16.2 (see [plan](../PLAN.md#9-decision-log))
 
 ## Context
 
@@ -30,10 +30,12 @@ when it is deleted, and how the API responds when a user acts on a resource they
   `post_pictures`), and later the post's likes and comments, disappear with it through `ON DELETE CASCADE`. The
   database guarantees nothing is left pointing at a deleted post, whichever code path deletes it.
 - **Files** are not deleted inside the transaction: storage can't take part in a database transaction, and a slow
-  or failing storage call must not block or undo a deletion that already succeeded. `Post::delete()` records a
-  `PostDeleted` event, which the event bus dispatches only **after the commit**. The media module (Step 5) reacts
-  with a queued, retried job that removes the files. So the database never references a missing file; at worst,
-  storage briefly holds an orphan until the job succeeds.
+  or failing storage call must not block or undo a deletion that already succeeded. The delete handler asks the
+  Media module to remove a picture post's image (`ImageLibrary::remove()`), which is a queued, retried job
+  dispatched only **after the commit**. So the database never references a missing file; at worst, storage
+  briefly holds an orphan until the job succeeds.
+- `Post::delete()` records a `PostDeleted` event, which the event bus also dispatches only after the commit. The
+  Post module drops the deleted post's cached like and comment counts on it (ADR-0014).
 - Deleting an already deleted or unknown post is a 404 (`/problems/post-not-found`).
 
 **403 for non-owners (D4.5):**
@@ -54,3 +56,12 @@ when it is deleted, and how the API responds when a user acts on a resource they
   soft deletes or an audit log could be added later without changing the API.
 - File removal is eventually consistent (seconds, or longer if storage is down). An orphan sweeper (Step 10)
   covers jobs that fail permanently.
+
+## Amendments
+
+- **2026-10-04** (prompt #32): corrected how files are removed. This ADR was written in Step 4 and said the Media
+  module would react to `PostDeleted`. Since Step 5 the delete handlers have asked the image library directly, and
+  no listener ever removed files. The behaviour described (removal after the commit, queued and retried) was
+  always the one in the code.
+- **2026-10-03** (prompt #20, D16.2): `PostDeleted` got its first listener, which drops the deleted post's cached
+  counts.

@@ -91,12 +91,19 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccessTokenResponse'
-        '422':
-          description: Invalid input (`/problems/validation-failed`) or wrong credentials (`/problems/invalid-credentials`).
+        '401':
+          description: Unknown email or wrong password (`/problems/invalid-credentials`).
           content:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+              example:
+                type: /problems/invalid-credentials
+                title: Invalid credentials
+                status: 401
+                detail: These credentials do not match our records.
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
         '429':
           $ref: '#/components/responses/TooManyRequests'
 

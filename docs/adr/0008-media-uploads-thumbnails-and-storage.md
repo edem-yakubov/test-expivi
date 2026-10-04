@@ -1,9 +1,10 @@
 # 0008 — Media: uploads, thumbnails, failures and storage
 
 - **Status:** Accepted; amended by [ADR-0010](0010-timeline-search-and-polling.md): picture files are now stored
-  before the post's transaction and belong to the uploading user
+  before the post's transaction and belong to the uploading user; amended 2026-10-03 (see
+  [Amendments](#amendments))
 - **Date:** 2026-09-30
-- **Decision IDs:** D5.1–D5.5 (see [plan](../PLAN.md#9-decision-log)); follows ADR-0006 for deletion
+- **Decision IDs:** D5.1–D5.5 (see [plan](../PLAN.md#9-decision-log)); follows ADR-0006 for deletion; amended by D16.1
 
 ## Context
 
@@ -20,11 +21,15 @@ store, render and remove images through that contract only and reference them by
   (UUID keys) holds the file and its conversions and belongs to the image.
 - `post_pictures.image_id` references the image (restrict on delete, so an image in use can't disappear), and so
   does `users.avatar_image_id` (set to null on delete).
+- A command hands an upload over as `ImageUpload`: the file's local path and the extension guessed from its
+  content. The Media module's laravel-data cast turns the request's file into it after validation, so neither the
+  commands nor the contract depend on Laravel's `UploadedFile` (D16.1).
 
 **Upload flow (D5.1):** a picture post is one multipart `POST /api/v1/posts` (`type=picture`, `image`, optional
 `text`); an avatar is `POST /api/v1/me/avatar`. The image is stored inside the same transaction as the post, so
 there is no separate upload step that could leave unattached files behind. A two-step "upload, then attach"
-flow is future work.
+flow is future work. *Since ADR-0010 a picture post's image is stored just before the post's transaction and
+removed again if publishing fails; an avatar is still stored inside its transaction.*
 
 **Validation limits (D5.2)**, enforced before anything is stored:
 
@@ -65,3 +70,10 @@ disks throw on storage errors, so failures can't pass silently.
   a removal job whose retries are all used up. The orphan sweeper in Step 10 reconciles storage with the database.
 - Limits: the original keeps its EXIF metadata; production would strip it on upload. There are no responsive
   `srcset` variants or video uploads. URLs are permanent public URLs, not signed and expiring.
+
+## Amendments
+
+- **2026-10-03** (prompt #20, D16.1): `ImageLibrary::store()` takes an `ImageUpload` instead of Laravel's
+  `UploadedFile`, which the application layer had been importing against its own dependency rule (ADR-0001).
+  Validation, limits, storage and thumbnails are unchanged. Checked again on the running stack on 2026-10-04:
+  with `MEDIA_DISK=s3` the original and both thumbnails landed on RustFS and were removed again.

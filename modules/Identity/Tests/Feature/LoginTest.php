@@ -41,15 +41,20 @@ final class LoginTest extends TestCase
             '/api/v1/auth/login',
             ['email' => 'jane@example.com', 'password' => 'wrong-password']
         )
-            ->assertUnprocessable()
-            ->assertJsonPath('type', '/problems/invalid-credentials')
-            ->assertJsonPath('errors.email.0', 'These credentials do not match our records.');
+            ->assertUnauthorized()
+            ->assertHeader('Content-Type', 'application/problem+json')
+            ->assertExactJson([
+                'type' => '/problems/invalid-credentials',
+                'title' => 'Invalid credentials',
+                'status' => 401,
+                'detail' => 'These credentials do not match our records.',
+            ]);
 
         $unknownEmail = $this->postJson(
             '/api/v1/auth/login',
             ['email' => 'nobody@example.com', 'password' => 'wrong-password']
         )
-            ->assertUnprocessable();
+            ->assertUnauthorized();
 
         $this->assertSame($wrongPassword->json(), $unknownEmail->json());
         $this->assertDatabaseCount('personal_access_tokens', 0);
@@ -59,7 +64,7 @@ final class LoginTest extends TestCase
     {
         foreach (range(1, 5) as $attempt) {
             $this->postJson('/api/v1/auth/login', ['email' => 'jane@example.com', 'password' => 'wrong-password'])
-                ->assertUnprocessable();
+                ->assertUnauthorized();
         }
 
         $this->postJson('/api/v1/auth/login', ['email' => 'jane@example.com', 'password' => 'secret-pass-1'])

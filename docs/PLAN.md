@@ -26,6 +26,7 @@
 | 13 | Makefile: QA gates for the project or one module (prompt #15) | ✅ |
 | 14 | Layout rules: one chained call per line, 120-character lines (prompt #16) | ✅ |
 | 15 | Like and comment counts in the Redis cache instead of `posts` columns (prompt #17) | ✅ |
+| 16 | Architecture review and the refactoring it led to (prompts #19–#33) | ✅ |
 
 ---
 
@@ -372,6 +373,26 @@ Spatie internals (image resizing itself).
 - [x] `posts:reconcile-counters` recounts every post and refreshes the cache; ADR-0014 (amends 0009 and 0011)
 - Done: 253 tests (97 unit, 44 integration, 112 feature); verified on the running stack against Redis
 
+### Step 16 — Architecture review and refactoring ✅ (prompts #19–#33)
+
+- [x] Review of the finished project (prompt #19): eight findings and five smaller risks; the user chose what to fix
+- [x] Uploads reach commands as `ImageUpload`, not as Laravel's `UploadedFile` (**D16.1**)
+- [x] Like and Comment publish events and the Post module moves its cached counts; `PostCounters` is read-only for
+  other modules (**D16.2**). A listener that fails after the commit is reported, not thrown (**D16.3**)
+- [x] `PostNotFound` / `UserNotFound` once in the Shared kernel, `AuthorView` in Identity's contracts,
+  `UserRegistered` removed (**D16.4**)
+- [x] Counter keys always get an expiry; saving a post is a plain insert; the README names the known compromises
+  (one shared database, no outbox, the poll burst) (prompt #22)
+- [x] Like and Comment count their own rows behind the Post module's `LikeCounts` / `CommentCounts` (**D16.5**)
+- [x] Eloquent-based repositories in every module (**D16.6**)
+- [x] `Application/View` for output views; every interface with an Infrastructure adapter in `Application/Port`
+  (**D16.7**)
+- [x] The result checked against the brief on the running stack: every requirement met (prompt #31)
+- [x] Accepted ADRs may be amended; amendments recorded in ADR-0001, 0003, 0004, 0006, 0008, 0009, 0011 and 0014
+  (**D16.8**)
+- [x] Wrong credentials answer 401 instead of 422 (**D16.9**)
+- Done: 254 tests (95 unit, 46 integration, 113 feature)
+
 ## 9. Decision log
 
 Status: **Fixed** (given by the user) · **Proposed** (awaiting decision) · **Accepted** · **Rejected**.
@@ -451,6 +472,20 @@ Accepted architectural decisions get an ADR in [`docs/adr/`](adr/).
 | ID | Decision | Options | Recommendation | Status |
 |----|----------|---------|----------------|--------|
 | D15.1 | Where like and comment counts live (replaces D7.2's `posts.likes_count` / `comments_count` columns) | rows + Redis cache (INCR/DECR after commit, recount on a miss, TTL) · Redis only · invalidate on write and recount on read | rows + Redis cache: flushing Redis loses nothing, and a popular post isn't recounted after every like | **Accepted** (prompt #17) |
+
+### Step 16 — architecture review and refactoring (after the plan)
+
+| ID | Decision | Options | Recommendation | Status |
+|----|----------|---------|----------------|--------|
+| D16.1 | Uploaded files in the application layer | keep Laravel's `UploadedFile` in commands and in `ImageLibrary` · an own `ImageUpload` with a laravel-data cast | `ImageUpload`: the layer's dependency rule holds without an exception | **Accepted** (prompt #20) |
+| D16.2 | Who moves the cached like and comment counts | the Like and Comment handlers call `PostCounters` after their transaction · they publish events and the Post module listens | events: the counts are the Post module's business, and its contract becomes read-only | **Accepted** (prompt #20) |
+| D16.3 | A listener that fails after the commit | its exception fails the request · report it and dispatch the remaining events | report it: the data is committed, so the request succeeded | **Accepted** (prompt #20) |
+| D16.4 | Duplicated not-found errors, a view used across modules, an event nobody listens to | keep them · one `PostNotFound` / `UserNotFound` in Shared, `AuthorView` in Identity's contracts, `UserRegistered` removed | as stated | **Accepted** (prompt #20) |
+| D16.5 | Recounting cached counts | the Post module reads the `likes` and `comments` tables · Like and Comment implement Post's `LikeCounts` / `CommentCounts` | the contracts; the read models' other joins stay as a named compromise | **Accepted** (prompt #24) |
+| D16.6 | Repositories of Like and Comment | query builder · Eloquent models, like the other modules | none: the user's own call, for readability | **Accepted** (prompt #25) |
+| D16.7 | Folder names in `Application/` | `Data/` for views, read-model interfaces in `Query/` · `View/` for views, every interface with an adapter in `Port/` | `View/` and `Port/`: folders name the role | **Accepted** (prompts #27, #28) |
+| D16.8 | Changing an accepted ADR | immutable, a new ADR supersedes it · amend it in place and record the change under Amendments | a new ADR-0015 for this step's decisions | **Accepted: amend in place** (prompt #32, the user's call) |
+| D16.9 | Status for wrong credentials at login | 422 with the message under `errors.email` (ADR-0004 until now) · 401 | none: the user's own call | **Accepted: 401** (prompt #33) |
 
 ## 10. Out of scope (candidates for "with more time")
 

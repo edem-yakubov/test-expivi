@@ -10,6 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Modules\Shared\Domain\Exception\AccessDenied;
+use Modules\Shared\Domain\Exception\AuthenticationFailed;
 use Modules\Shared\Domain\Exception\Conflict;
 use Modules\Shared\Domain\Exception\DomainException;
 use Modules\Shared\Domain\Exception\InvariantViolation;
@@ -69,6 +70,7 @@ final readonly class ProblemDetailsRenderer
     {
         $status = match (true) {
             $exception instanceof NotFound => Response::HTTP_NOT_FOUND,
+            $exception instanceof AuthenticationFailed => Response::HTTP_UNAUTHORIZED,
             $exception instanceof AccessDenied => Response::HTTP_FORBIDDEN,
             $exception instanceof Conflict => Response::HTTP_CONFLICT,
             default => Response::HTTP_UNPROCESSABLE_ENTITY,

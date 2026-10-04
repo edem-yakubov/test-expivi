@@ -8,6 +8,7 @@ use Illuminate\Auth\AuthenticationException;
 use Illuminate\Support\Facades\Route;
 use Modules\Shared\Tests\Fixtures\NotWidgetOwner;
 use Modules\Shared\Tests\Fixtures\ProbeData;
+use Modules\Shared\Tests\Fixtures\WidgetKeyRejected;
 use Modules\Shared\Tests\Fixtures\WidgetLocked;
 use Modules\Shared\Tests\Fixtures\WidgetNotFound;
 use Modules\Shared\Tests\Fixtures\WidgetTooLarge;
@@ -33,6 +34,7 @@ final class ProblemDetailsTest extends TestCase
                     fn () => throw new NotWidgetOwner('Only the owner can change this widget.')
                 );
                 Route::get('conflict', fn () => throw new WidgetLocked('The widget is locked.'));
+                Route::get('rejected', fn () => throw new WidgetKeyRejected('The widget key is wrong.'));
                 Route::get('invariant', fn () => throw new WidgetTooLarge('A widget has at most 10 parts.'));
                 Route::get(
                     'invariant-field',
@@ -65,6 +67,13 @@ final class ProblemDetailsTest extends TestCase
                 'Only the owner can change this widget.',
             ],
             'conflict' => ['conflict', 409, '/problems/widget-locked', 'Widget locked', 'The widget is locked.'],
+            'authentication failed' => [
+                'rejected',
+                401,
+                '/problems/widget-key-rejected',
+                'Widget key rejected',
+                'The widget key is wrong.',
+            ],
             'invariant violation' => [
                 'invariant',
                 422,

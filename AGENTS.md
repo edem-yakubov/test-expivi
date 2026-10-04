@@ -26,7 +26,9 @@ Instructions for every AI agent working in this repository (Claude Code, Junie, 
    (options + a recommendation) and wait for the user's choice. Don't implement a decision that is still
    *Proposed*.
 3. **Record decisions.** When a decision is accepted, mark it *Accepted* in the plan's decision log. For
-   architecturally significant ones, write an ADR from `docs/adr/0000-template.md`.
+   architecturally significant ones, write an ADR from `docs/adr/0000-template.md`. A decision that changes how
+   an accepted ADR is carried out amends that ADR instead: edit it and add an entry under its *Amendments*
+   (D16.8).
 4. **Real history, straight to `main`, after approval.** Small, meaningful commits using Conventional Commits
    (`feat(post): …`, `test(like): …`), committed and pushed directly to `main` on `origin`, but only once the user
    has approved the change (prompt #18). No feature branches or PRs (D1.5). Never squash and never rewrite pushed
@@ -110,10 +112,10 @@ Dependency rules. No tool enforces them (Deptrac was rejected in D1.4), so check
   only read them through `PostCounters`. A listener that fails after the commit is reported, never thrown into the
   request (`LaravelEventBus`).
 - **Identities:** `XxxId::generate()` in the domain (UUID v7). Parse client input with `XxxId::fromString()`.
-- **Errors:** throw a domain exception of the right category (`NotFound`, `AccessDenied`, `Conflict`,
-  `InvariantViolation`) with a client-safe message. Its class name becomes the public error code, so name it well.
-  `PostNotFound` and `UserNotFound` live in the Shared kernel, next to `PostId` and `UserId`: don't copy them into
-  a module.
+- **Errors:** throw a domain exception of the right category (`NotFound`, `AuthenticationFailed`, `AccessDenied`,
+  `Conflict`, `InvariantViolation`) with a client-safe message. Its class name becomes the public error code, so
+  name it well. `PostNotFound` and `UserNotFound` live in the Shared kernel, next to `PostId` and `UserId`: don't
+  copy them into a module.
 - **Auth:** protect routes with `auth:sanctum`; get the actor with `Modules\Shared\Infrastructure\Http\CurrentActor`
   and pass the `UserId` into handlers. Handlers never read Laravel auth.
 - **Images:** other modules use `Modules\Media\Application\Contract\ImageLibrary` only (store, views, remove),

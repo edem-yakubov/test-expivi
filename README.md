@@ -163,14 +163,14 @@ Each row links to its ADR with the options considered, the reasoning and the lim
 
 ## Testing
 
-253 tests, run against PostgreSQL (the same engine as production, since search, `uuid` and constraints are
+254 tests, run against PostgreSQL (the same engine as production, since search, `uuid` and constraints are
 PostgreSQL features):
 
 | Level | Count | What it covers | Why at this level |
 |-------|-------|----------------|-------------------|
 | Unit | 95 | Value objects, aggregate rules (only the author deletes, one like per user, status transitions), handlers with in-memory doubles | Fast; documents the business rules without a framework |
 | Integration | 46 | Repositories and mappers, cascades and CHECK constraints, Sanctum tokens, real GD thumbnails on a fake disk, after-commit event and job behaviour, cached counts (one test against Redis), the sweeper, the seeder, the module generator | Adapters are where persistence and infrastructure bugs hide |
-| Feature | 112 | Every endpoint: 401, 403, 404, 422 and the happy path, response shapes (checked against OpenAPI), queued side effects, query-count guards | The contract clients depend on |
+| Feature | 113 | Every endpoint: 401, 403, 404, 422 and the happy path, response shapes (checked against OpenAPI), queued side effects, query-count guards | The contract clients depend on |
 
 - **Also verified by hand against the running stack:**
   - 20 concurrent likes produced one row;
@@ -219,14 +219,15 @@ PostgreSQL features):
 
 ## How AI was used
 
-I built this with Claude Code (Claude Opus 5.5) as a pair: I made every decision, and the agent implemented,
-tested and documented. The trail is committed:
+I built this with Claude Code as a pair (Claude Opus 5.5; the closing review session ran on Claude Fable 5.1):
+I made every decision, and the agent implemented, tested and documented. The trail is committed:
 
 - **[`PROMPTS.md`](PROMPTS.md):** every prompt, verbatim, with what was done in response and a session summary.
 - **[`docs/PLAN.md`](docs/PLAN.md):** the plan written before any code. Each step started by presenting its open
   decisions with a recommendation; the decision log records what I chose, including where I overrode a
   recommendation (for example `modules/` + `Modules\`, and no Deptrac).
-- **[`docs/adr/`](docs/adr/):** 14 decision records written as the work progressed.
+- **[`docs/adr/`](docs/adr/):** 14 decision records written as the work progressed, and amended (with a dated
+  note) when a later decision changed how they are carried out.
 - **[`AGENTS.md`](AGENTS.md) and [`CLAUDE.md`](CLAUDE.md):** the project rules the agent followed (architecture,
   conventions, logging every prompt), grown as conventions emerged. The Laravel Boost guidelines and skills sit
   alongside them.

@@ -1,9 +1,9 @@
 # 0014 — Like and comment counts in the Redis cache
 
-- **Status:** Accepted
+- **Status:** Accepted; amended 2026-10-03 (see [Amendments](#amendments))
 - **Date:** 2026-10-03
 - **Decision IDs:** D15.1 (see [plan](../PLAN.md#9-decision-log)); supersedes the counters of ADR-0009 (D7.2) and
-  the `comments_count` column of ADR-0011
+  the `comments_count` column of ADR-0011; amended by D16.2, D16.3 and D16.5
 
 ## Context
 
@@ -33,9 +33,9 @@ Option 3:
   is dispatched, which is only after the like or comment is committed, so a rolled-back change is never counted.
   `PostCounters`, the contract other modules see, is read-only. A deleted post's counts are dropped on `PostDeleted`.
   A failing listener is reported and never fails the committed request; the lost change is bounded by the expiry.
-  A change is an atomic
-  `INCRBY`/`DECRBY` of the cached count. If the cache didn't hold the count, the increment comes back as the change
-  itself (1 or −1); the count is then recounted from the rows instead, which also gives the key its expiry.
+  A change is an atomic `INCRBY`/`DECRBY` of the cached count. A count the cache doesn't hold is recounted from the
+  rows instead of incremented: the change is already committed, so the recount includes it, and the key gets its
+  expiry (incrementing a missing key would create it without one).
 - **Reads:** a list page (timeline, profile lists, poll) reads all its counts with one `MGET`; missing counts are
   recounted with one grouped `COUNT` per table and cached. The Like and Comment modules count their own rows
   behind the Post module's `LikeCounts` and `CommentCounts` contracts, so the cache adapter reads no foreign table.
@@ -57,3 +57,17 @@ Option 3:
   grouped queries per page. Redis is now on the read path of every post list.
 - With more time: extend the expiry of counts that are read often, and fall back to counting the rows when Redis is
   unavailable.
+
+## Amendments
+
+The Decision section above already describes the amended design.
+
+- **2026-10-03** (prompt #20, D16.2, D16.3): the counts are moved by the Post module's `KeepPostCounters` listener
+  on events from Like and Comment. Before, the Like and Comment handlers called `PostCounters` themselves after
+  their transaction, so every new source of a count had to remember that call. `PostCounters` became read-only for
+  other modules, `PostDeleted` drops a deleted post's counts, and a failing listener is reported instead of failing
+  the request.
+- **2026-10-03** (prompt #22): a change to a count the cache doesn't hold recounts instead of incrementing, so
+  `INCRBY` can no longer create a key without an expiry.
+- **2026-10-03** (prompt #24, D16.5): recounting goes through `LikeCounts` and `CommentCounts`, implemented by the
+  Like and Comment modules. The cache adapter no longer reads their tables.
